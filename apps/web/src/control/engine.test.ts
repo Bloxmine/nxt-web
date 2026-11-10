@@ -85,15 +85,21 @@ describe('tank controls', () => {
 
 describe('car with a steering motor', () => {
   it('steers to the end of the range and back to the centre', () => {
-    const e = new ControlEngine(createProfile('car'));
+    const fresh = () => new ControlEngine(createProfile('car'));
     // Steering left from the centre: motor A turns negative, at most the steering power.
-    expect(powers(e, keys('ArrowLeft'), at(0, 0, 0))[0]).toBe(-40);
-    // Almost there: slows down, then holds.
-    expect(powers(e, keys('ArrowLeft'), at(-55, 0, 0))[0]).toBe(-15);
-    expect(powers(e, keys('ArrowLeft'), at(-59, 0, 0))[0]).toBe(0);
-    // Let go: back to the centre.
-    expect(powers(e, none, at(-59, 0, 0))[0]).toBe(40);
-    expect(powers(e, none, at(0, 0, 0))[0]).toBe(0);
+    const start = powers(fresh(), keys('ArrowLeft'), at(0, 0, 0))[0]!;
+    expect(start).toBeLessThan(0);
+    expect(start).toBeGreaterThanOrEqual(-40);
+    // Almost there: slower, then it holds.
+    const near = powers(fresh(), keys('ArrowLeft'), at(-55, 0, 0))[0]!;
+    expect(near).toBeLessThan(0);
+    expect(Math.abs(near)).toBeLessThan(Math.abs(start));
+    expect(powers(fresh(), keys('ArrowLeft'), at(-59, 0, 0))[0]).toBe(0);
+    // Let go: back to the centre, and still there.
+    const e = fresh();
+    e.tick(keys('ArrowLeft'), at(-59, 0, 0), 0);
+    expect(powers(e, none, at(-59, 0, 0), 50)[0]).toBeGreaterThan(0);
+    expect(powers(fresh(), none, at(0, 0, 0))[0]).toBe(0);
   });
 
   it('never steers past the range, even when the motor overshoots', () => {
@@ -159,9 +165,10 @@ describe('motor bindings', () => {
         action: { kind: 'position', port: 1, degrees: 90 },
       }),
     );
-    expect(powers(e, keys('KeyG'), at(0, 0, 0))[1]).toBeGreaterThan(0);
-    expect(powers(e, none, at(0, 45, 0))[1]).toBeGreaterThan(0); // keeps going after release
-    expect(powers(e, none, at(0, 90, 0))[1]).toBe(0);
+    expect(powers(e, keys('KeyG'), at(0, 0, 0), 0)[1]).toBeGreaterThan(0);
+    // Keeps going after the key is let go (10° in 20 ms, as a motor would).
+    expect(powers(e, none, at(0, 10, 0), 20)[1]).toBeGreaterThan(0);
+    expect(powers(e, none, at(0, 90, 0), 220)[1]).toBe(0);
   });
 
   it('lets a key combination do something else than its keys alone', () => {

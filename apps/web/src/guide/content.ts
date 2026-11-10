@@ -506,7 +506,7 @@ Keys only drive while the Drive tab is open and you aren't typing in a box. Swit
 3. Click **Find the ends**. The steering turns slowly to one end, then the other; the centre goes in the middle and the range a little short of both ends.
 4. Or set it by hand: straighten the wheels, click **Set centre** under Motors, and type the range.
 
-Near the end of its range the steering slows down and stops just before it. With **Turn the steering back to the centre**, the wheels straighten when you let go of the steering keys. A gamepad stick pushed part of the way steers part of the way.
+Near the end of its range the steering slows down and stops just before it. Once it has reached where it should be, it stays still until it is a few degrees off; over Bluetooth, which answers more slowly than USB, it is a little less exact. With **Turn the steering back to the centre**, the wheels straighten when you let go of the steering keys. A gamepad stick pushed part of the way steers part of the way.
 
 Tip: To practise without the brick, choose **Car** in Tools → Robot setup and drive the simulated robot. Its steering stops at full lock just like the real one, so **Find the ends** works there too.
 

@@ -102,6 +102,8 @@ confirmed" in [spec/rxe.md](spec/rxe.md). Connect over USB, then:
      really is straight. Then steer with ← and →: the wheels stop just before each end
      (watch the "at limit" flag), even when holding the key, and straighten on release.
      Note any overshoot in degrees (the Position readout) over USB and over Bluetooth.
+     With no key pressed, the steering must stay still (no rocking left and right), and
+     after letting go of ← or → it must come back to the centre and stop there.
    - Motors tab: tick Reversed on a drive motor: forward now turns it the other way.
    - Keys: record Shift + Q to run motor A at 30% and Q alone at −30%: each does its own.
    - A gamepad (if you have one): record a stick for steering; half-way steers half-way.

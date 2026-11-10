@@ -27,6 +27,8 @@ export class ControlLoop {
   /** The control step in progress, so a calibration can wait for it. */
   private current: Promise<void> = Promise.resolve();
   private sent: (string | null)[] = [null, null, null];
+  /** The stop that ends a pulse, per port (see PortCommand.pulseMs). */
+  private pulseEnds: (ReturnType<typeof setTimeout> | null)[] = [null, null, null];
   private lastTone = 0;
   private tick = 0;
   private zero: (number | null)[];
@@ -70,7 +72,14 @@ export class ControlLoop {
   /** Stops the loop and every motor. */
   async stop(): Promise<void> {
     this.running = false;
+    for (const p of PORTS) this.cancelPulse(p);
     await this.stopMotors();
+  }
+
+  private cancelPulse(p: Port): void {
+    const timer = this.pulseEnds[p];
+    if (timer !== null && timer !== undefined) clearTimeout(timer);
+    this.pulseEnds[p] = null;
   }
 
   /** Position (degrees from the centre, in the motor's own direction) from a raw reading. */
@@ -130,10 +139,24 @@ export class ControlLoop {
       const cmd = outputs.ports[p];
       const power = this.physical(p, cmd.power);
       const key = `${power},${cmd.brake}`;
-      if (key === this.sent[p]) continue;
-      this.sent[p] = key;
+      if (cmd.pulseMs === undefined && key === this.sent[p]) continue;
+      // A new command replaces a pulse that has not ended yet.
+      this.cancelPulse(p);
       // Steering and turning to a position work better without speed regulation.
       const regulated = targets[p] === null && limitsOf(this.profile, p) === null;
+      if (cmd.pulseMs !== undefined) {
+        // Time the stop from when the run is sent: both reach the brick equally late
+        // (commands go out in order), so the motor runs about pulseMs.
+        const brake = cmd.brake;
+        this.pulseEnds[p] = setTimeout(() => {
+          this.pulseEnds[p] = null;
+          this.sent[p] = `0,${brake}`;
+          void this.driver.send(p, 0, brake, regulated).catch(() => {});
+        }, cmd.pulseMs);
+        this.sent[p] = null;
+      } else {
+        this.sent[p] = key;
+      }
       await this.driver.send(p, power, cmd.brake, regulated);
     }
     if (outputs.tone !== null && now - this.lastTone > 200) {
@@ -236,6 +259,7 @@ export class ControlLoop {
     this.paused = true;
     this.update({ busy: label });
     await this.current.catch(() => {});
+    for (const p of PORTS) this.cancelPulse(p);
     try {
       return await fn();
     } finally {

@@ -20,6 +20,11 @@ import {
 export interface PortCommand {
   power: number;
   brake: boolean;
+  /**
+   * Run only this many milliseconds, then stop (timed by the computer, not by the next
+   * control step). Used for small corrections on a slow link.
+   */
+  pulseMs?: number;
 }
 
 export interface Outputs {
@@ -51,25 +56,46 @@ const POSITION_TIMEOUT_MS = 3000;
 /** Rough motor speed at full power (degrees per second), used when positions are unknown. */
 const DEG_PER_SEC_AT_FULL = 850;
 
-/** Power to reach `target` from `position`, at most `maxPower`; 0 when there. */
-export function towards(target: number, position: number, maxPower: number): number {
+/**
+ * Once stopped at a target, a motor only moves again when it is this far off (degrees);
+ * up to 8 on a slow link, where each correction is coarser.
+ */
+export const HOLD_BAND = 5;
+
+/**
+ * Power to reach `target` from `position`, at most `maxPower`; 0 when there.
+ * `ahead` is how far the motor will still turn before a new command takes effect
+ * (its speed × the delay); it stops early instead of overshooting.
+ */
+export function towards(
+  target: number,
+  position: number,
+  maxPower: number,
+  ahead = 0,
+  gain = GAIN,
+): number {
   const error = target - position;
-  if (Math.abs(error) <= TOLERANCE) return 0;
-  const power = Math.min(maxPower, Math.max(MIN_POWER, Math.abs(error) * GAIN));
+  const left = error - ahead;
+  // There (or it will be by the time a command arrives), or it would go past.
+  if (Math.abs(left) <= TOLERANCE || Math.sign(left) !== Math.sign(error)) return 0;
+  const power = Math.min(maxPower, Math.max(MIN_POWER, Math.abs(left) * gain));
   return Math.sign(error) * Math.round(power);
 }
 
 /**
  * Holds a power back near a limit: slower over the last {@link SLOW_ZONE} degrees, and
- * 0 at the limit. Turning away from the limit is never held back.
+ * 0 at the limit. `ahead` (degrees still to come, see {@link towards}) counts towards
+ * the limit. Turning away from the limit is never held back.
  */
 export function limitPower(
   power: number,
   position: number | null,
   limit: { min: number; max: number } | null,
+  ahead = 0,
 ): { power: number; atLimit: boolean } {
   if (!limit || position === null || power === 0) return { power, atLimit: false };
-  const room = power > 0 ? limit.max - position : position - limit.min;
+  const coming = Math.max(0, Math.sign(power) * ahead);
+  const room = (power > 0 ? limit.max - position : position - limit.min) - coming;
   if (room <= LIMIT_MARGIN) return { power: 0, atLimit: true };
   if (room < SLOW_ZONE) {
     const slowed = Math.max(MIN_POWER, (Math.abs(power) * room) / SLOW_ZONE);
@@ -115,6 +141,17 @@ export class ControlEngine {
   private wasSteering = false;
   private previous = new Set<string>();
   private runs: SequenceRun[] = [];
+  /** Per motor: last reading, its time, estimated speed (°/s) and "stopped at target". */
+  private motion: {
+    pos: number;
+    t: number;
+    speed: number;
+    holding: boolean;
+    /** Power sent last step. */
+    power: number;
+    /** Seconds before a command sent now has taken effect (see observe). */
+    lead: number;
+  }[] = [];
 
   constructor(private profile: Profile) {
     this.speed = profile.speed;
@@ -283,6 +320,7 @@ export class ControlEngine {
       for (const [p, o] of run.owned)
         if (!('target' in o) && o.power === 0) ownedStops.set(p, o.brake);
 
+    const ahead = this.observe(positions, now);
     const ports = [0, 1, 2].map((i) => {
       const p = i as Port;
       const motor = profile.motors[p];
@@ -292,21 +330,33 @@ export class ControlEngine {
           : motor.maxPower;
       const w = want[p];
       let power: number;
+      let pulseMs: number | undefined;
       if (w === null || w === undefined) power = 0;
       else if (typeof w === 'number') power = w;
       else {
         const position = positions[p] ?? null;
         const lim = limitsOf(profile, p);
         const target = lim ? Math.max(lim.min, Math.min(lim.max, w.target)) : w.target;
-        power = position === null ? 0 : towards(target, position, maxPower);
+        if (position === null) power = 0;
+        else ({ power, pulseMs } = this.hold(p, target, position, maxPower, ahead[p]!));
       }
+      if (typeof w !== 'object' || w === null) this.release(p);
       power = Math.max(-maxPower, Math.min(maxPower, Math.round(power)));
-      const limited = limitPower(power, positions[p] ?? null, limitsOf(profile, p));
+      const limited = limitPower(power, positions[p] ?? null, limitsOf(profile, p), ahead[p]);
       const brake =
         ownedStops.get(p) ??
         // Hold a position-controlled motor in place; otherwise do what the motor is set to.
         (typeof w === 'object' && w !== null ? true : motor.release === 'brake');
-      return { power: limited.power, brake, atLimit: limited.atLimit };
+      const pulse = limited.power !== 0 && pulseMs !== undefined ? pulseMs : undefined;
+      const m = this.motion[p];
+      // After a pulse the motor will already have stopped by the next step.
+      if (m) m.power = pulse === undefined ? limited.power : 0;
+      return {
+        power: limited.power,
+        brake,
+        atLimit: limited.atLimit,
+        ...(pulse === undefined ? {} : { pulseMs: pulse }),
+      };
     }) as [
       PortCommand & { atLimit: boolean },
       PortCommand & { atLimit: boolean },
@@ -314,7 +364,9 @@ export class ControlEngine {
     ];
 
     return {
-      ports: ports.map(({ power, brake }) => ({ power, brake })) as Outputs['ports'],
+      ports: ports.map(({ power, brake, pulseMs }) =>
+        pulseMs === undefined ? { power, brake } : { power, brake, pulseMs },
+      ) as Outputs['ports'],
       tone: runTones ?? tone,
       atLimit: ports.map((p) => p.atLimit) as Outputs['atLimit'],
       active: ids,
@@ -324,6 +376,77 @@ export class ControlEngine {
         return typeof w === 'object' && w !== null ? w.target : null;
       }) as Outputs['targets'],
     };
+  }
+
+  /**
+   * Updates each motor's speed estimate from its readings and returns how far each will
+   * still turn before a command sent now takes effect. On a brick, readings are already
+   * a little old and commands arrive a little later, so about 1.5 control steps plus the
+   * time the motor needs to stop.
+   */
+  private observe(positions: readonly (number | null)[], now: number): number[] {
+    return [0, 1, 2].map((p) => {
+      const pos = positions[p];
+      const last = this.motion[p];
+      if (pos === null || pos === undefined) {
+        delete this.motion[p];
+        return 0;
+      }
+      if (!last) {
+        this.motion[p] = { pos, t: now, speed: 0, holding: false, power: 0, lead: 0.1 };
+        return 0;
+      }
+      const dt = now - last.t;
+      if (dt > 0) {
+        // Over a whole step, the latest change is a better guess than an average: an
+        // average keeps "moving" for a while after the motor has stopped.
+        last.speed = ((pos - last.pos) / dt) * 1000;
+        last.pos = pos;
+        last.t = now;
+        last.lead = (Math.min(dt, 250) * 1.5 + 40) / 1000;
+      }
+      // The readings lag behind; the power sent last says at once how fast it will go.
+      const commanded = (last.power / 100) * DEG_PER_SEC_AT_FULL;
+      const speed =
+        last.power === 0
+          ? last.speed
+          : Math.sign(commanded) * Math.max(Math.abs(commanded), Math.abs(last.speed));
+      return speed * last.lead;
+    });
+  }
+
+  /** Power to turn a motor to `target`, staying put once it got there (see HOLD_BAND). */
+  private hold(
+    p: Port,
+    target: number,
+    pos: number,
+    maxPower: number,
+    ahead: number,
+  ): { power: number; pulseMs?: number } {
+    const m = this.motion[p];
+    if (m?.holding) {
+      const band = Math.min(8, Math.max(HOLD_BAND, m.lead * 24));
+      if (Math.abs(target - pos) <= band) return { power: 0 };
+      m.holding = false;
+    }
+    // Approach about as fast as the link can follow: a slow link (long lead) gets a
+    // gentler slope, so one control step never carries the motor past the target.
+    const gain = m ? Math.min(GAIN, 100 / (DEG_PER_SEC_AT_FULL * 2 * m.lead)) : GAIN;
+    const power = towards(target, pos, maxPower, ahead, gain);
+    if (power === 0) {
+      if (m) m.holding = true;
+      return { power: 0 };
+    }
+    // When the rest of the way takes less than a control step, run just that long.
+    const left = Math.abs(target - pos - ahead);
+    const ms = (left / ((Math.abs(power) / 100) * DEG_PER_SEC_AT_FULL)) * 1000;
+    return m && ms < m.lead * 1000 ? { power, pulseMs: Math.max(10, Math.round(ms)) } : { power };
+  }
+
+  /** The motor is no longer turned to a position. */
+  private release(p: Port): void {
+    const m = this.motion[p];
+    if (m) m.holding = false;
   }
 
   private setTarget(port: Port, degrees: number): void {
