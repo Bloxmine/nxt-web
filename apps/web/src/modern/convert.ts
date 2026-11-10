@@ -2,7 +2,6 @@ import {
   createBlock,
   defaultCondition,
   getSequence,
-  labelOf,
   laneRoot,
   type Block,
   type Condition,
@@ -11,6 +10,7 @@ import {
   type SeqRef,
 } from '@nxt/blocks';
 import { blockSummary } from '../lib/summary';
+import { blockName } from '../lib/i18n';
 
 /**
  * Converts between the program model and Blockly's JSON serialization (the "modern"
@@ -138,7 +138,7 @@ function conditionFrom(f: Record<string, unknown>, old: Condition | undefined): 
 const classic = (b: Block): BlocklyBlock => ({
   type: 'nxt_classic',
   id: b.id,
-  fields: { LABEL: `${labelOf(b)}${blockSummary(b) ? `: ${blockSummary(b)}` : ''}` },
+  fields: { LABEL: `${blockName(b)}${blockSummary(b) ? `: ${blockSummary(b)}` : ''}` },
   data: JSON.stringify(b),
 });
 

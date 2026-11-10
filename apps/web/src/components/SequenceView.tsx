@@ -5,7 +5,6 @@ import {
   iconOf,
   insertBlock,
   isWithin,
-  labelOf,
   moveBlock,
   PALETTE,
   plugsOf,
@@ -23,6 +22,7 @@ import { useDebugView } from '../sim/SimulatorContext';
 import { useWiring } from '../editor/wiring';
 import { iconUrl } from '../lib/icons';
 import { blockSummary, conditionText, portsLabel } from '../lib/summary';
+import { blockName, t, translateMessage } from '../lib/i18n';
 
 // Layout: every item in a sequence is shifted down so its beam line matches
 // the sequence's beam line. These numbers mirror classic.css.
@@ -171,7 +171,7 @@ function IssueBadge({ issues }: { issues: { severity: string; message: string }[
   return (
     <span
       className={`issue-badge ${error ? '' : 'warning'}`}
-      title={issues.map((i) => i.message).join('\n')}
+      title={issues.map((i) => translateMessage(i.message)).join('\n')}
     >
       !
     </span>
@@ -197,7 +197,17 @@ function Socket({ block, plug, side }: { block: Block; plug: Plug; side: 'in' | 
     <span
       className={`socket ${side} type-${plug.type} ${connected ? 'connected' : ''}`}
       data-plug={`${block.id}:${plug.name}:${side}`}
-      title={`${plug.label} (${plug.type === 'logic' ? 'yes/no' : plug.type} ${side === 'in' ? 'input' : 'output'})`}
+      title={
+        side === 'in'
+          ? t('{label} ({type} input)', {
+              label: t(plug.label),
+              type: plug.type === 'logic' ? t('yes/no') : t(plug.type),
+            })
+          : t('{label} ({type} output)', {
+              label: t(plug.label),
+              type: plug.type === 'logic' ? t('yes/no') : t(plug.type),
+            })
+      }
       onMouseDown={(e) => {
         e.preventDefault();
         e.stopPropagation();
@@ -217,7 +227,7 @@ function HubRow({ block, plug }: { block: Block; plug: Plug }) {
       ) : (
         <span className="socket-gap" />
       )}
-      <span className={`hub-label type-${plug.type}`}>{plug.label}</span>
+      <span className={`hub-label type-${plug.type}`}>{t(plug.label)}</span>
       {plug.output ? (
         <Socket block={block} plug={plug} side="out" />
       ) : (
@@ -232,7 +242,7 @@ function BlockTile({ block }: { block: Block }) {
   const { selected, issues, hasError, handlers, debugClass } = useBlockProps(block);
   const myBlock =
     block.kind === 'myBlock' ? state.program.myBlocks.find((m) => m.id === block.ref) : undefined;
-  const label = myBlock?.name ?? labelOf(block);
+  const label = myBlock?.name ?? blockName(block);
   const summary = myBlock ? myBlock.name : blockSummary(block);
   const plugs = plugsOf(block);
   const hasWire = state.program.wires.some(
@@ -255,7 +265,11 @@ function BlockTile({ block }: { block: Block }) {
       <div
         {...handlers}
         role="button"
-        aria-label={`${label} block${summary ? `: ${summary}` : ''}`}
+        aria-label={
+          summary
+            ? t('{label} block: {summary}', { label, summary })
+            : t('{label} block', { label })
+        }
         aria-pressed={selected}
         title={label}
         className={`block cat-${categoryOf(block)} kind-${block.kind} ${selected ? 'selected' : ''} ${hasError ? 'has-error' : ''} ${debugClass}`}
@@ -276,9 +290,9 @@ function BlockTile({ block }: { block: Block }) {
             <button
               type="button"
               className={`hub-tab ${hubOpen ? 'open' : ''}`}
-              aria-label={hubOpen ? 'Fold data hub in' : 'Fold data hub out'}
+              aria-label={hubOpen ? t('Fold data hub in') : t('Fold data hub out')}
               aria-expanded={hubOpen}
-              title={hubOpen ? 'Fold the data hub in' : 'Fold the data hub out'}
+              title={hubOpen ? t('Fold the data hub in') : t('Fold the data hub out')}
               onClick={toggleHub}
             />
           )}
@@ -286,7 +300,7 @@ function BlockTile({ block }: { block: Block }) {
         </div>
       </div>
       {hubOpen && (
-        <div className="hub" role="group" aria-label={`${label} data hub`}>
+        <div className="hub" role="group" aria-label={t('{label} data hub', { label: label })}>
           {plugs.map((plug) => (
             <HubRow key={plug.name} block={block} plug={plug} />
           ))}
@@ -301,13 +315,13 @@ function loopCapContent(block: LoopBlock) {
   switch (c.type) {
     case 'forever':
       return (
-        <span className="count" title="Forever">
+        <span className="count" title={t('Forever')}>
           ∞
         </span>
       );
     case 'count':
       return (
-        <span className="count" title={`${c.count} times`}>
+        <span className="count" title={t('{count} times', { count: c.count })}>
           ×{c.count}
         </span>
       );
@@ -338,9 +352,9 @@ function LoopView({ block, root }: { block: LoopBlock; root: string }) {
     <div
       {...handlers}
       role="group"
-      aria-label="Loop"
+      aria-label={t('Loop')}
       className={`loop ${selected ? 'selected' : ''} ${debugClass}`}
-      title="Loop"
+      title={t('Loop')}
     >
       <IssueBadge issues={issues} />
       <div className="loop-cap" />
@@ -372,7 +386,10 @@ function SwitchView({ block, root }: { block: SwitchBlock; root: string }) {
     ? block.cases.map((c, i) => ({
         branch: `case:${i}` as SeqRef['branch'],
         blocks: c.blocks,
-        title: `Case ${String(c.value)}${(block.defaultCase ?? 0) === i ? ' (default)' : ''}`,
+        title:
+          (block.defaultCase ?? 0) === i
+            ? t('Case {value} (default)', { value: String(c.value) })
+            : t('Case {value}', { value: String(c.value) }),
         mark: (
           <span className="case-mark">
             {(block.defaultCase ?? 0) === i ? '★' : ''}
@@ -384,14 +401,14 @@ function SwitchView({ block, root }: { block: SwitchBlock; root: string }) {
         {
           branch: 'whenTrue',
           blocks: block.whenTrue,
-          title: 'When true',
-          mark: <img src={iconUrl('tick')} alt="True" />,
+          title: t('When true'),
+          mark: <img src={iconUrl('tick')} alt={t('True')} />,
         },
         {
           branch: 'whenFalse',
           blocks: block.whenFalse,
-          title: 'When false',
-          mark: <img src={iconUrl('cross')} alt="False" />,
+          title: t('When false'),
+          mark: <img src={iconUrl('cross')} alt={t('False')} />,
         },
       ];
   const topBeam = sequenceBeam(branches[0]?.blocks ?? []);
@@ -399,9 +416,12 @@ function SwitchView({ block, root }: { block: SwitchBlock; root: string }) {
     <div
       {...handlers}
       role="group"
-      aria-label={`Switch on ${block.condition.source}: ${conditionText(block.condition)}`}
+      aria-label={t('Switch on {source}: {condition}', {
+        source: t(block.condition.source),
+        condition: conditionText(block.condition),
+      })}
       className={`switch ${selected ? 'selected' : ''} ${debugClass}`}
-      title="Switch"
+      title={t('Switch')}
     >
       <IssueBadge issues={issues} />
       <div className="switch-bar" style={{ paddingTop: 4 + topBeam - 16 }}>

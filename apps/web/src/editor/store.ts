@@ -2,10 +2,10 @@ import {
   describeChange,
   EXAMPLES,
   emptyProgram,
-  labelOf,
   syncMyBlockParams,
   type Program,
 } from '@nxt/blocks';
+import { blockName } from '../lib/i18n';
 
 /** Editor state: the program, history for undo/redo, selection and open tabs. */
 export interface EditorState {
@@ -143,7 +143,7 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
         action.coalesce !== undefined &&
         state.lastEdit?.key === action.coalesce &&
         now - state.lastEdit.at < 1000;
-      const label = describeChange(merge ? state.past.at(-1)! : state.program, program, labelOf);
+      const label = describeChange(merge ? state.past.at(-1)! : state.program, program, blockName);
       return {
         ...withProgram(state, program),
         past: merge ? state.past : [...state.past.slice(-HISTORY_LIMIT + 1), state.program],

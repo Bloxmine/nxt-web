@@ -12,6 +12,7 @@ import {
   type LibraryEntry,
   type Snippet,
 } from '../lib/library';
+import { t } from '../lib/i18n';
 
 /** A few block icons as a preview. */
 function Strip({ blocks }: { blocks: readonly Block[] }) {
@@ -53,23 +54,26 @@ export function LibraryDialog({
     e.name.toLowerCase().includes(query.trim().toLowerCase()),
   );
   return (
-    <Dialog title="Program library" icon="folder" width={620} onClose={onClose}>
+    <Dialog title={t('Program library')} icon="folder" width={620} onClose={onClose}>
       <p style={{ marginTop: 0 }}>
-        Every program you work on is kept here automatically, in this browser. Save to a file to
-        keep a copy elsewhere.
+        {t(
+          'Every program you work on is kept here automatically, in this browser. Save to a file to keep a copy elsewhere.',
+        )}
       </p>
       <input
         className="text-input"
         style={{ width: '100%' }}
-        placeholder="Search by name"
-        aria-label="Search programs"
+        placeholder={t('Search by name')}
+        aria-label={t('Search programs')}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
       />
-      <ul className="pick-list library" aria-label="Programs">
-        {entries === null && <li className="empty">Loading…</li>}
+      <ul className="pick-list library" aria-label={t('Programs')}>
+        {entries === null && <li className="empty">{t('Loading…')}</li>}
         {entries?.length === 0 && (
-          <li className="empty">The library is empty: start a program and it appears here.</li>
+          <li className="empty">
+            {t('The library is empty: start a program and it appears here.')}
+          </li>
         )}
         {shown.map((e) => (
           <li
@@ -81,17 +85,18 @@ export function LibraryDialog({
             <strong>{e.name}</strong>
             <Strip blocks={e.program.body} />
             <span>
-              {new Date(e.savedAt).toLocaleString()} · {count(e.program.body)} blocks
-              {e.id === currentId ? ' · open now' : ''}
+              {new Date(e.savedAt).toLocaleString()} ·{' '}
+              {t('{count} blocks', { count: count(e.program.body) })}
+              {e.id === currentId ? t(' · open now') : ''}
             </span>
             <button type="button" className="btn" style={{ minWidth: 0 }} onClick={() => onOpen(e)}>
-              Open
+              {t('Open')}
             </button>
             <button
               type="button"
               className="btn"
               style={{ minWidth: 0 }}
-              title="Duplicate"
+              title={t('Duplicate')}
               onClick={() =>
                 void saveToLibrary(newLibraryId(), {
                   ...e.program,
@@ -101,35 +106,35 @@ export function LibraryDialog({
                   .then(setEntries)
               }
             >
-              <img src={iconUrl('page_copy')} alt="Duplicate" />
+              <img src={iconUrl('page_copy')} alt={t('Duplicate')} />
             </button>
             <button
               type="button"
               className="btn"
               style={{ minWidth: 0 }}
-              title="Rename"
+              title={t('Rename')}
               onClick={() => {
-                const name = window.prompt('New name:', e.name)?.trim().slice(0, 15);
+                const name = window.prompt(t('New name:'), e.name)?.trim().slice(0, 15);
                 if (name)
                   void saveToLibrary(e.id, { ...e.program, name })
                     .then(listLibrary)
                     .then(setEntries);
               }}
             >
-              <img src={iconUrl('textfield')} alt="Rename" />
+              <img src={iconUrl('textfield')} alt={t('Rename')} />
             </button>
             <button
               type="button"
               className="btn"
               style={{ minWidth: 0 }}
-              title="Delete"
+              title={t('Delete')}
               disabled={e.id === currentId}
               onClick={() =>
-                window.confirm(`Delete "${e.name}" from the library?`) &&
+                window.confirm(t('Delete "{name}" from the library?', { name: e.name })) &&
                 void removeFromLibrary(e.id).then(setEntries)
               }
             >
-              <img src={iconUrl('bin')} alt="Delete" />
+              <img src={iconUrl('bin')} alt={t('Delete')} />
             </button>
           </li>
         ))}
@@ -155,19 +160,20 @@ export function SnippetsDialog({
     void updateSnippets(next);
   };
   return (
-    <Dialog title="Snippets" icon="page_white_text" width={520} onClose={onClose}>
+    <Dialog title={t('Snippets')} icon="page_white_text" width={520} onClose={onClose}>
       <p style={{ marginTop: 0 }}>
-        Select blocks and choose Edit → Save selection as snippet to add one. Insert puts a copy
-        after the selected block.
+        {t(
+          'Select blocks and choose Edit → Save selection as snippet to add one. Insert puts a copy after the selected block.',
+        )}
       </p>
-      <ul className="pick-list" aria-label="Snippets">
-        {snippets?.length === 0 && <li className="empty">No snippets yet.</li>}
+      <ul className="pick-list" aria-label={t('Snippets')}>
+        {snippets?.length === 0 && <li className="empty">{t('No snippets yet.')}</li>}
         {snippets?.map((s) => (
           <li key={s.id}>
             <img src={iconUrl('page_white_text')} alt="" />
             <strong>{s.name}</strong>
             <Strip blocks={s.clip.blocks} />
-            <span>{count(s.clip.blocks)} blocks</span>
+            <span>{t('{count} blocks', { count: count(s.clip.blocks) })}</span>
             <button
               type="button"
               className="btn primary"
@@ -177,28 +183,28 @@ export function SnippetsDialog({
                 onClose();
               }}
             >
-              Insert
+              {t('Insert')}
             </button>
             <button
               type="button"
               className="btn"
               style={{ minWidth: 0 }}
-              title="Rename"
+              title={t('Rename')}
               onClick={() => {
-                const name = window.prompt('Snippet name:', s.name)?.trim();
+                const name = window.prompt(t('Snippet name:'), s.name)?.trim();
                 if (name) change((snippets ?? []).map((x) => (x.id === s.id ? { ...x, name } : x)));
               }}
             >
-              <img src={iconUrl('textfield')} alt="Rename" />
+              <img src={iconUrl('textfield')} alt={t('Rename')} />
             </button>
             <button
               type="button"
               className="btn"
               style={{ minWidth: 0 }}
-              title="Delete"
+              title={t('Delete')}
               onClick={() => change((snippets ?? []).filter((x) => x.id !== s.id))}
             >
-              <img src={iconUrl('bin')} alt="Delete" />
+              <img src={iconUrl('bin')} alt={t('Delete')} />
             </button>
           </li>
         ))}

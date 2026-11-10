@@ -3,12 +3,13 @@ import { SCENARIOS } from '@nxt/sim';
 import { useMemo, useState } from 'react';
 import { iconUrl } from '../lib/icons';
 import { Dialog } from './Dialog';
+import { t, mark } from '../lib/i18n';
 
 const LEVELS = [
-  ['all', 'All'],
-  ['beginner', 'Beginner'],
-  ['intermediate', 'Intermediate'],
-  ['advanced', 'Advanced'],
+  ['all', mark('All')],
+  ['beginner', mark('Beginner')],
+  ['intermediate', mark('Intermediate')],
+  ['advanced', mark('Advanced')],
 ] as const;
 
 /** Up to eight block icons, in program order, as a preview of the program. */
@@ -32,7 +33,7 @@ export function Gallery({
   const strips = useMemo(() => new Map(EXAMPLES.map((e) => [e.key, iconStrip(e)])), []);
   const shown = EXAMPLES.filter((e) => level === 'all' || e.level === level);
   return (
-    <Dialog title="Example gallery" icon="star" width={760} onClose={onClose}>
+    <Dialog title={t('Example gallery')} icon="star" width={760} onClose={onClose}>
       <div className="dialog-tabs" role="tablist">
         {LEVELS.map(([key, label]) => (
           <button
@@ -43,7 +44,7 @@ export function Gallery({
             className={`dialog-tab ${level === key ? 'active' : ''}`}
             onClick={() => setLevel(key)}
           >
-            {label}
+            {t(label)}
           </button>
         ))}
       </div>
@@ -76,10 +77,10 @@ export function Gallery({
               </p>
               <footer>
                 <button type="button" className="btn" onClick={() => onOpen(e, false)}>
-                  Open
+                  {t('Open')}
                 </button>
                 <button type="button" className="btn primary" onClick={() => onOpen(e, true)}>
-                  <img src={iconUrl('car')} alt="" /> Open in simulator
+                  <img src={iconUrl('car')} alt="" /> {t('Open in simulator')}
                 </button>
               </footer>
             </article>

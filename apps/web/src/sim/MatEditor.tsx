@@ -5,17 +5,18 @@ import { iconUrl } from '../lib/icons';
 import { parseMat } from '../lib/mats';
 import { saveFile } from '../tools/convert';
 import { beginMat, drawScenario, drawShape, matTransform } from './draw';
+import { t, mark } from '../lib/i18n';
 
 type Tool = 'line' | 'rect' | 'circle' | 'wall' | 'start' | 'move' | 'erase';
 
 const TOOLS: [Tool, string, string][] = [
-  ['line', 'draw_line', 'Tape line: draw with the mouse; end where you started to close it'],
-  ['rect', 'shape_square', 'Coloured box: drag from corner to corner'],
-  ['circle', 'draw_ellipse', 'Coloured circle: drag from the centre outwards'],
-  ['wall', 'wall', 'Wall: drag from corner to corner'],
-  ['start', 'flag_green', 'Start: click where the robot starts, drag to point it'],
-  ['move', 'shape_handles', 'Move: drag a shape or wall'],
-  ['erase', 'draw_eraser', 'Erase: click a shape or wall'],
+  ['line', 'draw_line', mark('Tape line: draw with the mouse; end where you started to close it')],
+  ['rect', 'shape_square', mark('Coloured box: drag from corner to corner')],
+  ['circle', 'draw_ellipse', mark('Coloured circle: drag from the centre outwards')],
+  ['wall', 'wall', mark('Wall: drag from corner to corner')],
+  ['start', 'flag_green', mark('Start: click where the robot starts, drag to point it')],
+  ['move', 'shape_handles', mark('Move: drag a shape or wall')],
+  ['erase', 'draw_eraser', mark('Erase: click a shape or wall')],
 ];
 
 const SWATCHES = ['black', 'white', 'grey', 'red', 'green', 'blue', 'yellow'];
@@ -119,7 +120,7 @@ async function photoShape(file: File, width: number): Promise<{ shape: MatShape;
   canvas.width = cols;
   canvas.height = rows;
   const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('This browser cannot read pictures.');
+  if (!ctx) throw new Error(t('This browser cannot read pictures.'));
   ctx.drawImage(image, 0, 0, cols, rows);
   const data = ctx.getImageData(0, 0, cols, rows).data;
   const pixels: number[] = [];
@@ -335,13 +336,13 @@ export function MatEditor({
       change(() => ({ ...loaded, id: draft.id }));
       setError(null);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'This file is not a mat.');
+      setError(e instanceof Error ? e.message : t('This file is not a mat.'));
     }
   };
 
   const size = (key: 'width' | 'height', label: string) => (
     <label className="robot-field">
-      {label}
+      {t(label)}
       <input
         className="num-input"
         type="number"
@@ -354,19 +355,19 @@ export function MatEditor({
           if (v >= 40 && v <= 500) change((m) => ({ ...m, [key]: v }));
         }}
       />
-      cm
+      {t('cm')}
     </label>
   );
 
   /** Closes without saving, after asking when something was drawn or changed. */
   const discard = () => {
-    if (draft !== mat && !window.confirm('Discard your changes to this mat?')) return;
+    if (draft !== mat && !window.confirm(t('Discard your changes to this mat?'))) return;
     onClose();
   };
 
   return (
     <Dialog
-      title={`Mat editor — ${draft.name}`}
+      title={t('Mat editor — {name}', { name: draft.name })}
       icon="map_edit"
       width={960}
       onClose={discard}
@@ -378,14 +379,15 @@ export function MatEditor({
               className="btn"
               style={{ marginRight: 'auto' }}
               onClick={() => {
-                if (window.confirm(`Delete the mat “${draft.name}”?`)) void onDelete(draft.id);
+                if (window.confirm(t('Delete the mat “{name}”?', { name: draft.name })))
+                  void onDelete(draft.id);
               }}
             >
-              <img src={iconUrl('map_delete')} alt="" /> Delete
+              <img src={iconUrl('map_delete')} alt="" /> {t('Delete')}
             </button>
           )}
           <button type="button" className="btn" onClick={() => jsonInput.current?.click()}>
-            Import…
+            {t('Import…')}
           </button>
           <button
             type="button"
@@ -398,7 +400,7 @@ export function MatEditor({
               )
             }
           >
-            Export…
+            {t('Export…')}
           </button>
           <button
             type="button"
@@ -407,10 +409,10 @@ export function MatEditor({
               void onSave(draft).then(onClose);
             }}
           >
-            <img src={iconUrl('page_save')} alt="" /> Save
+            <img src={iconUrl('page_save')} alt="" /> {t('Save')}
           </button>
           <button type="button" className="btn" onClick={discard}>
-            Cancel
+            {t('Cancel')}
           </button>
         </>
       }
@@ -424,16 +426,16 @@ export function MatEditor({
           }
         }}
       >
-        <div className="mat-tools" role="toolbar" aria-label="Drawing tools">
-          {TOOLS.map(([t, icon, title]) => (
+        <div className="mat-tools" role="toolbar" aria-label={t('Drawing tools')}>
+          {TOOLS.map(([key, icon, title]) => (
             <button
-              key={t}
+              key={key}
               type="button"
-              className={`tool-btn ${tool === t ? 'pressed' : ''}`}
-              aria-pressed={tool === t}
-              title={title}
-              aria-label={title.split(':')[0]}
-              onClick={() => setTool(t)}
+              className={`tool-btn ${tool === key ? 'pressed' : ''}`}
+              aria-pressed={tool === key}
+              title={t(title)}
+              aria-label={t(title).split(':')[0]}
+              onClick={() => setTool(key)}
             >
               <img src={iconUrl(icon)} alt="" />
             </button>
@@ -442,8 +444,8 @@ export function MatEditor({
           <button
             type="button"
             className="tool-btn"
-            title="Undo (Ctrl+Z)"
-            aria-label="Undo"
+            title={t('Undo (Ctrl+Z)')}
+            aria-label={t('Undo')}
             disabled={history.length === 0}
             onClick={undo}
           >
@@ -456,7 +458,11 @@ export function MatEditor({
           width={620}
           height={440}
           tabIndex={0}
-          aria-label={`Mat ${draft.name}, ${draft.width} by ${draft.height} cm`}
+          aria-label={t('Mat {name}, {width} by {height} cm', {
+            name: draft.name,
+            width: draft.width,
+            height: draft.height,
+          })}
           style={{
             cursor: tool === 'move' ? 'move' : tool === 'erase' ? 'not-allowed' : 'crosshair',
           }}
@@ -467,7 +473,7 @@ export function MatEditor({
         />
         <div className="mat-props">
           <label className="robot-field">
-            Name
+            {t('Name')}
             <input
               className="text-input"
               value={draft.name}
@@ -475,12 +481,12 @@ export function MatEditor({
             />
           </label>
           <label className="robot-field" style={{ alignItems: 'flex-start' }}>
-            About
+            {t('About')}
             <textarea
               className="text-input"
               rows={3}
               value={draft.description}
-              placeholder="What to do on this mat"
+              placeholder={t('What to do on this mat')}
               onChange={(e) => setDraft((m) => ({ ...m, description: e.target.value }))}
             />
           </label>
@@ -492,10 +498,10 @@ export function MatEditor({
               checked={draft.fenced}
               onChange={(e) => change((m) => ({ ...m, fenced: e.target.checked }))}
             />
-            Fence around the edge
+            {t('Fence around the edge')}
           </label>
           <fieldset className="groupbox">
-            <legend>Colour</legend>
+            <legend>{t('Colour')}</legend>
             <div className="mat-swatches">
               {SWATCHES.map((c) => (
                 <button
@@ -511,22 +517,22 @@ export function MatEditor({
               ))}
               <input
                 type="color"
-                aria-label="Other colour"
-                title="Other colour"
+                aria-label={t('Other colour')}
+                title={t('Other colour')}
                 value={color.startsWith('#') ? color : (MAT_COLORS[color] ?? '#000000')}
                 onChange={(e) => setColor(e.target.value)}
               />
             </div>
             <label className="robot-field">
-              Line width
+              {t('Line width')}
               <select
                 value={lineWidth}
-                aria-label="Line width"
+                aria-label={t('Line width')}
                 onChange={(e) => setLineWidth(Number(e.target.value))}
               >
                 {LINE_WIDTHS.map((w) => (
                   <option key={w} value={w}>
-                    {w} cm
+                    {w} {t('cm')}
                   </option>
                 ))}
               </select>
@@ -537,11 +543,11 @@ export function MatEditor({
               style={{ minWidth: 0 }}
               onClick={() => change((m) => ({ ...m, background: color }))}
             >
-              <img src={iconUrl('paintcan')} alt="" /> Fill background
+              <img src={iconUrl('paintcan')} alt="" /> {t('Fill background')}
             </button>
           </fieldset>
           <button type="button" className="btn" onClick={() => photoInput.current?.click()}>
-            <img src={iconUrl('image')} alt="" /> Use a photo…
+            <img src={iconUrl('image')} alt="" /> {t('Use a photo…')}
           </button>
           <button
             type="button"
@@ -549,12 +555,13 @@ export function MatEditor({
             disabled={draft.shapes.length + draft.walls.length === 0}
             onClick={() => change((m) => ({ ...m, shapes: [], walls: [] }))}
           >
-            Clear everything
+            {t('Clear everything')}
           </button>
           {error && <p className="notice error">{error}</p>}
           <p className="sim-muted">
-            A photo covers the mat; the light and color sensors see its colours. Draw lines and
-            walls on top of it.
+            {t(
+              'A photo covers the mat; the light and color sensors see its colours. Draw lines and walls on top of it.',
+            )}
           </p>
         </div>
       </div>

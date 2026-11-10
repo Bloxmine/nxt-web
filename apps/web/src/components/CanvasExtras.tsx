@@ -1,6 +1,7 @@
 import { newId, type CanvasComment, type Program } from '@nxt/blocks';
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { useEditor } from '../editor/EditorContext';
+import { t } from '../lib/i18n';
 
 const commentsOf = (p: Program) => p.comments ?? [];
 
@@ -37,7 +38,7 @@ export function Comments({ zoom }: { zoom: number }) {
         >
           <div
             className="canvas-comment-bar"
-            title="Drag to move"
+            title={t('Drag to move')}
             onPointerDown={(e) => {
               e.stopPropagation();
               const start = { x: e.clientX, y: e.clientY, cx: c.x, cy: c.y };
@@ -60,8 +61,8 @@ export function Comments({ zoom }: { zoom: number }) {
           >
             <button
               type="button"
-              aria-label="Delete comment"
-              title="Delete comment"
+              aria-label={t('Delete comment')}
+              title={t('Delete comment')}
               onPointerDown={(e) => e.stopPropagation()}
               onClick={() =>
                 dispatch({
@@ -74,9 +75,9 @@ export function Comments({ zoom }: { zoom: number }) {
             </button>
           </div>
           <textarea
-            aria-label="Comment"
+            aria-label={t('Comment')}
             value={c.text}
-            placeholder="Type a comment…"
+            placeholder={t('Type a comment…')}
             autoFocus={c.text === ''}
             onChange={(e) => update(c.id, { text: e.target.value }, `comment-${c.id}`)}
           />
@@ -267,13 +268,13 @@ export function WorkMap({
 
   return (
     <div className="work-map" onClick={(e) => e.stopPropagation()}>
-      <div className="work-map-title">Work Map</div>
+      <div className="work-map-title">{t('Work Map')}</div>
       <canvas
         ref={canvas}
         width={200}
         height={120}
         onPointerDown={jump}
-        aria-label="Overview of the program; click to scroll there"
+        aria-label={t('Overview of the program; click to scroll there')}
       />
     </div>
   );

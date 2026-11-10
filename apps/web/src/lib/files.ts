@@ -1,5 +1,6 @@
 import { PROJECT_EXTENSION, parseProject, serializeProject, type Program } from '@nxt/blocks';
 import { importRbt, importRbtx, originOf, type PackedFile, type RbtOrigin } from '@nxt/rbt';
+import { t } from './i18n';
 
 // File System Access API types are not in the DOM lib yet.
 interface FileHandle {
@@ -12,15 +13,15 @@ type PickerWindow = Window & {
   showSaveFilePicker?: (options: object) => Promise<FileHandle>;
 };
 
-const saveTypes = [
+const saveTypes = () => [
   {
-    description: 'NXT Web Studio project',
+    description: t('NXT Web Studio project'),
     accept: { 'application/json': [PROJECT_EXTENSION, '.json'] },
   },
 ];
-const openTypes = [
+const openTypes = () => [
   {
-    description: 'NXT programs (.nxtproj.json, .rbt, .rbtx)',
+    description: t('NXT programs (.nxtproj.json, .rbt, .rbtx)'),
     accept: {
       'application/json': [PROJECT_EXTENSION, '.json'],
       'application/octet-stream': ['.rbt', '.rbtx'],
@@ -73,7 +74,7 @@ export async function openProjectFile(): Promise<OpenedProgram | null> {
   const w = window as PickerWindow;
   if (w.showOpenFilePicker) {
     try {
-      const [handle] = await w.showOpenFilePicker({ types: openTypes });
+      const [handle] = await w.showOpenFilePicker({ types: openTypes() });
       if (!handle) return null;
       const opened = await readProgramFile(await handle.getFile());
       // Imported .rbt files are saved as new projects, never overwritten.
@@ -111,7 +112,7 @@ export async function saveProjectFile(
           ? handle
           : await w.showSaveFilePicker({
               suggestedName: `${program.name}${PROJECT_EXTENSION}`,
-              types: saveTypes,
+              types: saveTypes(),
             });
       const writable = await target.createWritable();
       await writable.write(text);

@@ -17,6 +17,7 @@ import {
   type ReactNode,
 } from 'react';
 import { friendlyError } from './errors';
+import { t } from '../lib/i18n';
 
 /** What a download did: also which pictures/sounds it sent, and which it couldn't find. */
 export interface DownloadResult {
@@ -167,7 +168,7 @@ export function BrickProvider({ children }: { children: ReactNode }) {
       const result: DownloadResult = { ok: false, sent: [], missing: [] };
       await run(async () => {
         const c = clientRef.current;
-        if (!c) throw new Error('No brick connected');
+        if (!c) throw new Error(t('No brick connected'));
         await c.stopProgram();
         if (media && media.needed.length > 0) {
           const onBrick = new Map(

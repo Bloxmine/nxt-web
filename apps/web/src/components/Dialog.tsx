@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useFloatingWindow } from '../lib/floating';
 import { iconUrl } from '../lib/icons';
+import { t } from '../lib/i18n';
 
 interface Props {
   title: string;
@@ -122,7 +123,7 @@ export function Dialog({
             <img src={iconUrl(icon)} alt="" />
             {title}
           </span>
-          <button type="button" className="dialog-close" aria-label="Close" onClick={onClose}>
+          <button type="button" className="dialog-close" aria-label={t('Close')} onClick={onClose}>
             ×
           </button>
         </div>

@@ -9,6 +9,7 @@ import { listLibrary } from '../lib/library';
 import { rememberMedia } from '../lib/media';
 import { audioToRso, brickFileName, imageToRic, pickFile, saveFile } from './convert';
 import { FilePreview } from './FilePreview';
+import { t } from '../lib/i18n';
 
 const ICONS: Record<string, string> = {
   rxe: 'brick',
@@ -169,10 +170,15 @@ export function FileManager() {
     const list =
       names.length <= 12
         ? names.join('\n')
-        : `${names.slice(0, 12).join('\n')}\n… and ${names.length - 12} more`;
+        : `${names.slice(0, 12).join('\n')}\n${t('… and {count} more', { count: names.length - 12 })}`;
     if (
       !window.confirm(
-        `Delete ${names.length === 1 ? 'this file' : `these ${names.length} files`} from the brick?\n\n${list}`,
+        names.length === 1
+          ? t('Delete this file from the brick?\n\n{list}', { list })
+          : t('Delete these {count} files from the brick?\n\n{list}', {
+              count: names.length,
+              list,
+            }),
       )
     )
       return;
@@ -214,10 +220,11 @@ export function FileManager() {
     setError(null);
     setStatus(
       unused.length === 0
-        ? 'Every picture and sound on the brick is used by a program in this browser.'
-        : `Ticked ${unused.length} ${unused.length === 1 ? 'file' : 'files'} (${formatBytes(
-            unused.reduce((n, f) => n + f.size, 0),
-          )}) that no program in this browser uses. Check the list (the brick's own Try Me programs may use some), then Delete.`,
+        ? t('Every picture and sound on the brick is used by a program in this browser.')
+        : t(
+            "Ticked {count} file(s) ({size}) that no program in this browser uses. Check the list (the brick's own Try Me programs may use some), then Delete.",
+            { count: unused.length, size: formatBytes(unused.reduce((n, f) => n + f.size, 0)) },
+          ),
     );
   };
 
@@ -237,9 +244,9 @@ export function FileManager() {
           className="btn"
           disabled={!client}
           onClick={upload}
-          title="Sounds (WAV, MP3…) become .rso, pictures become .ric"
+          title={t('Sounds (WAV, MP3…) become .rso, pictures become .ric')}
         >
-          <img src={iconUrl('page_white_put')} alt="" /> Upload…
+          <img src={iconUrl('page_white_put')} alt="" /> {t('Upload…')}
         </button>
         <button
           type="button"
@@ -255,7 +262,7 @@ export function FileManager() {
             })
           }
         >
-          <img src={iconUrl('page_white_get')} alt="" /> Download
+          <img src={iconUrl('page_white_get')} alt="" /> {t('Download')}
         </button>
         <button
           type="button"
@@ -267,7 +274,7 @@ export function FileManager() {
             )
           }
         >
-          <img src={iconUrl('eye')} alt="" /> Preview
+          <img src={iconUrl('eye')} alt="" /> {t('Preview')}
         </button>
         <button
           type="button"
@@ -275,16 +282,16 @@ export function FileManager() {
           disabled={!client || !sel || !sel.toLowerCase().endsWith('.rxe')}
           onClick={() => void run(`Starting ${sel}…`, () => client!.startProgram(sel!))}
         >
-          <img src={iconUrl('control_play')} alt="" /> Run
+          <img src={iconUrl('control_play')} alt="" /> {t('Run')}
         </button>
         <button
           type="button"
           className="btn"
           disabled={!client || toDelete.length === 0 || deleting}
-          title="Deletes the ticked files (or the selected one), one at a time"
+          title={t('Deletes the ticked files (or the selected one), one at a time')}
           onClick={() => void deleteQueued(toDelete)}
         >
-          <img src={iconUrl('bin')} alt="" /> Delete
+          <img src={iconUrl('bin')} alt="" /> {t('Delete')}
           {checked.size > 1 ? ` ${checked.size}` : ''}
         </button>
       </div>
@@ -296,8 +303,8 @@ export function FileManager() {
                 <th className="check-cell">
                   <input
                     type="checkbox"
-                    aria-label="Tick all files"
-                    title="Tick all"
+                    aria-label={t('Tick all files')}
+                    title={t('Tick all')}
                     disabled={!files || files.length === 0 || deleting}
                     checked={!!files && files.length > 0 && checked.size === files.length}
                     ref={(el) => {
@@ -311,18 +318,18 @@ export function FileManager() {
                     }
                   />
                 </th>
-                <th>File</th>
-                <th>Size</th>
+                <th>{t('File')}</th>
+                <th>{t('Size')}</th>
               </tr>
             </thead>
             <tbody>
               {files === null ? (
                 <tr>
-                  <td colSpan={3}>Loading…</td>
+                  <td colSpan={3}>{t('Loading…')}</td>
                 </tr>
               ) : files.length === 0 ? (
                 <tr>
-                  <td colSpan={3}>No files on the brick.</td>
+                  <td colSpan={3}>{t('No files on the brick.')}</td>
                 </tr>
               ) : (
                 files.map((f) => (
@@ -348,7 +355,7 @@ export function FileManager() {
                     <td className="check-cell" onClick={(e) => e.stopPropagation()}>
                       <input
                         type="checkbox"
-                        aria-label={`Tick ${f.name}`}
+                        aria-label={t('Tick {name}', { name: f.name })}
                         disabled={deleting}
                         checked={checked.has(f.name)}
                         onChange={() => toggle(f.name)}
@@ -366,14 +373,15 @@ export function FileManager() {
         </div>
       ) : (
         <p>
-          Connect a brick to see its files. You can still convert and preview files on this
-          computer.
+          {t(
+            'Connect a brick to see its files. You can still convert and preview files on this computer.',
+          )}
         </p>
       )}
       <div className="file-toolbar">
         {client && (
           <span className="sim-muted">
-            Free: {brick.summary ? formatBytes(brick.summary.freeFlashBytes) : '…'}
+            {t('Free:')} {brick.summary ? formatBytes(brick.summary.freeFlashBytes) : '…'}
           </span>
         )}
         <button
@@ -382,38 +390,41 @@ export function FileManager() {
           disabled={!client}
           onClick={() => setReload((n) => n + 1)}
         >
-          <img src={iconUrl('arrow_refresh')} alt="" /> Refresh
+          <img src={iconUrl('arrow_refresh')} alt="" /> {t('Refresh')}
         </button>
         <button
           type="button"
           className="btn"
           disabled={!client || !files || deleting}
-          title="Pictures and sounds that none of your programs here use"
+          title={t('Pictures and sounds that none of your programs here use')}
           onClick={() => void tickUnused()}
         >
-          <img src={iconUrl('bin')} alt="" /> Tick unused
+          <img src={iconUrl('bin')} alt="" /> {t('Tick unused')}
         </button>
         <button
           type="button"
           className="btn"
           onClick={convertOnly}
-          title="Make an .rso or .ric file on this computer"
+          title={t('Make an .rso or .ric file on this computer')}
         >
-          <img src={iconUrl('sound_add')} alt="" /> Convert sound/picture…
+          <img src={iconUrl('sound_add')} alt="" /> {t('Convert sound/picture…')}
         </button>
         <button type="button" className="btn" onClick={openLocal}>
-          <img src={iconUrl('folder')} alt="" /> Open local .rso/.ric…
+          <img src={iconUrl('folder')} alt="" /> {t('Open local .rso/.ric…')}
         </button>
       </div>
       {client && files && files.length > 0 && (
         <p className="sim-muted" style={{ margin: '2px 0' }}>
-          Tick files (or Ctrl-click, Shift-click a range) to delete several at once.
+          {t('Tick files (or Ctrl-click, Shift-click a range) to delete several at once.')}
         </p>
       )}
       {deletions.length > 0 && (
         <fieldset className="groupbox delete-queue">
           <legend>
-            Deleting {deletions.filter((d) => d.state === 'done').length} of {deletions.length}
+            {t('Deleting {done} of {count}', {
+              done: deletions.filter((d) => d.state === 'done').length,
+              count: deletions.length,
+            })}
           </legend>
           <ul>
             {deletions.map((d) => (
@@ -437,11 +448,11 @@ export function FileManager() {
           </ul>
           {deleting ? (
             <button type="button" className="btn" onClick={() => (cancelDeletes.current = true)}>
-              <img src={iconUrl('control_stop')} alt="" /> Stop after this file
+              <img src={iconUrl('control_stop')} alt="" /> {t('Stop after this file')}
             </button>
           ) : (
             <button type="button" className="btn" onClick={() => setDeletions([])}>
-              OK
+              {t('OK')}
             </button>
           )}
         </fieldset>

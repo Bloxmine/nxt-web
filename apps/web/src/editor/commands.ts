@@ -5,7 +5,6 @@ import {
   getSequence,
   insertBlock,
   isClip,
-  labelOf,
   moveBlock,
   pasteBlocks,
   removeBlocks,
@@ -19,6 +18,7 @@ import {
 import type { Dispatch } from 'react';
 import { blockSummary } from '../lib/summary';
 import { selectedIds, type EditorAction, type EditorState } from './store';
+import { blockName, t } from '../lib/i18n';
 
 /** Blocks copied inside this tab, used when the system clipboard is unavailable. */
 let memoryClip: Clip | null = null;
@@ -52,7 +52,9 @@ export function editCommands(
     });
     dispatch({ type: 'selectMany', ids: pasted });
     notify(
-      `Pasted ${clip.blocks.length === 1 ? labelOf(clip.blocks[0]!) : `${clip.blocks.length} blocks`}`,
+      clip.blocks.length === 1
+        ? t('Pasted {block}', { block: blockName(clip.blocks[0]!) })
+        : t('Pasted {count} blocks', { count: clip.blocks.length }),
     );
   };
 
@@ -60,7 +62,9 @@ export function editCommands(
     if (ids.length === 0) return false;
     memoryClip = copyBlocks(state.program, ids);
     void navigator.clipboard?.writeText(JSON.stringify(memoryClip)).catch(() => {});
-    notify(`Copied ${ids.length === 1 ? 'block' : `${ids.length} blocks`}`);
+    notify(
+      ids.length === 1 ? t('Copied block') : t('Copied {count} blocks', { count: ids.length }),
+    );
     return true;
   };
 
@@ -139,7 +143,7 @@ export function editCommands(
         update: (p) => insertBlock(p, ref, index, block),
         select: block.id,
       });
-      notify(`Inserted ${labelOf(block)}`);
+      notify(t('Inserted {block}', { block: blockName(block) }));
     },
   };
 }
@@ -150,30 +154,38 @@ export function describeBlock(program: Program, id: string): string {
   if (!found) return '';
   const seq = getSequence(program, found.ref);
   const where = found.ref.parent
-    ? `inside ${labelOf(findBlock(program, found.ref.parent)!.block)}`
+    ? t('inside {block}', { block: blockName(findBlock(program, found.ref.parent)!.block) })
     : found.ref.root === 'main'
-      ? 'on the main beam'
+      ? t('on the main beam')
       : found.ref.root.startsWith('main#')
-        ? `on parallel beam ${found.ref.root.slice(5)}`
-        : 'in the My Block';
-  return `${labelOf(found.block)}, ${found.index + 1} of ${seq.length} ${where}: ${blockSummary(found.block)}`;
+        ? t('on parallel beam {n}', { n: found.ref.root.slice(5) })
+        : t('in the My Block');
+  return t('{block}, {n} of {count} {where}: {summary}', {
+    block: blockName(found.block),
+    n: found.index + 1,
+    count: seq.length,
+    where,
+    summary: blockSummary(found.block),
+  });
 }
 
 /** The whole program as an indented outline, one block per line. */
 export function describeProgram(program: Program): string {
-  const lines: string[] = [`Program ${program.name}`];
+  const lines: string[] = [t('Program {name}', { name: program.name })];
   for (const r of roots(program)) {
     const title =
       r.root === 'main'
-        ? 'Main beam'
+        ? t('Main beam')
         : r.root.startsWith('main#')
-          ? `Parallel beam ${r.root.slice(5)}`
-          : `My Block ${program.myBlocks.find((m) => m.id === r.root)?.name ?? ''}`;
-    lines.push(`${title}${r.blocks.length ? ':' : ': empty'}`);
+          ? t('Parallel beam {n}', { n: r.root.slice(5) })
+          : t('My Block {name}', {
+              name: program.myBlocks.find((m) => m.id === r.root)?.name ?? '',
+            });
+    lines.push(r.blocks.length ? `${title}:` : t('{title}: empty', { title }));
     walk(r.blocks, (b, depth) =>
-      lines.push(`${'  '.repeat(depth + 1)}${labelOf(b)}: ${blockSummary(b)}`),
+      lines.push(`${'  '.repeat(depth + 1)}${blockName(b)}: ${blockSummary(b)}`),
     );
   }
-  if (program.wires.length) lines.push(`${program.wires.length} data wires`);
+  if (program.wires.length) lines.push(t('{count} data wires', { count: program.wires.length }));
   return lines.join('\n');
 }

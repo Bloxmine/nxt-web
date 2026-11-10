@@ -4,6 +4,7 @@ import { useState, type Dispatch, type RefObject } from 'react';
 import type { SavedFile } from '../lib/files';
 import { newLibraryId, saveToLibrary } from '../lib/library';
 import type { EditorAction, EditorState } from './store';
+import { t } from '../lib/i18n';
 
 /** A program open in a tab. The active one lives in the editor state; others are stashed. */
 export interface OpenDoc {
@@ -140,7 +141,10 @@ export function useDocuments({
     if (
       s?.dirty &&
       !window.confirm(
-        `Close "${s.program.name}" without saving it to a file? Its latest version stays in File → Program library.`,
+        t(
+          'Close "{name}" without saving it to a file? Its latest version stays in File → Program library.',
+          { name: s.program.name },
+        ),
       )
     )
       return;

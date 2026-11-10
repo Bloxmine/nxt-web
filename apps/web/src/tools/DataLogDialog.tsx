@@ -7,6 +7,7 @@ import { Dialog } from '../components/Dialog';
 import { iconUrl } from '../lib/icons';
 import { useSimulator } from '../sim/SimulatorContext';
 import { LineChart, SERIES_COLORS } from './LineChart';
+import { mark, t } from '../lib/i18n';
 
 type Source = 'brick' | 'simulator';
 interface Channel {
@@ -19,17 +20,17 @@ interface Channel {
 
 const RATES = [50, 100, 250, 500, 1000];
 const SIM_NAMES: Record<string, string> = {
-  touch: 'Touch',
-  lightActive: 'Light (lamp on)',
-  lightAmbient: 'Light (ambient)',
-  soundDb: 'Sound dB',
-  soundDba: 'Sound dBA',
-  ultrasonic: 'Ultrasonic',
-  colorFull: 'Color (1–6)',
-  colorRed: 'Color, red light',
-  colorGreen: 'Color, green light',
-  colorBlue: 'Color, blue light',
-  colorNone: 'Color, ambient',
+  touch: mark('Touch'),
+  lightActive: mark('Light (lamp on)'),
+  lightAmbient: mark('Light (ambient)'),
+  soundDb: mark('Sound dB'),
+  soundDba: mark('Sound dBA'),
+  ultrasonic: mark('Ultrasonic'),
+  colorFull: mark('Color (1–6)'),
+  colorRed: mark('Color, red light'),
+  colorGreen: mark('Color, green light'),
+  colorBlue: mark('Color, blue light'),
+  colorNone: mark('Color, ambient'),
 };
 
 /** Records sensor readings over time, charts them and saves them as CSV (Tools → Data logging). */
@@ -57,9 +58,9 @@ export function DataLogDialog({ onClose }: { onClose(): void }) {
     setError(null);
     const client = brick.client;
     const simulation = sim.sim;
-    if (source === 'brick' && !client) return setError('Connect a brick first (NXT window).');
+    if (source === 'brick' && !client) return setError(t('Connect a brick first (NXT window).'));
     if (source === 'simulator' && (!simulation || simulation.status !== 'running'))
-      return setError('The simulator is not running a program.');
+      return setError(t('The simulator is not running a program.'));
     const chosen: Channel[] = [];
     const readers: (() => Promise<number>)[] = [];
     for (let p = 0; p < 4; p++) {
@@ -74,7 +75,7 @@ export function DataLogDialog({ onClose }: { onClose(): void }) {
         }
         chosen.push({
           key: `s${p}`,
-          title: `Port ${p + 1}: ${LIVE_SENSORS[kind].label}`,
+          title: t('Port {v1}: {label}', { v1: p + 1, label: t(LIVE_SENSORS[kind].label) }),
           unit: LIVE_SENSORS[kind].unit,
           color: SERIES_COLORS[p]!,
           points: [],
@@ -85,7 +86,7 @@ export function DataLogDialog({ onClose }: { onClose(): void }) {
         if (!kind) continue;
         chosen.push({
           key: `s${p}`,
-          title: `Port ${p + 1}: ${SIM_NAMES[kind] ?? kind}`,
+          title: t('Port {v1}: {v2}', { v1: p + 1, v2: t(SIM_NAMES[kind] ?? kind) }),
           unit: kind === 'ultrasonic' ? 'cm' : '',
           color: SERIES_COLORS[p]!,
           points: [],
@@ -97,7 +98,7 @@ export function DataLogDialog({ onClose }: { onClose(): void }) {
       if (!on) return;
       chosen.push({
         key: `m${m}`,
-        title: `Motor ${'ABC'[m]} rotation`,
+        title: t('Motor {v1} rotation', { v1: 'ABC'[m] }),
         unit: '°',
         color: SERIES_COLORS[4 + m]!,
         points: [],
@@ -108,7 +109,7 @@ export function DataLogDialog({ onClose }: { onClose(): void }) {
           : async () => simulation!.motorDegrees(m as OutputPort),
       );
     });
-    if (chosen.length === 0) return setError('Choose at least one sensor or motor.');
+    if (chosen.length === 0) return setError(t('Choose at least one sensor or motor.'));
     setChannels(chosen);
     setRecording(true);
     const t0 = source === 'brick' ? performance.now() : simulation!.time;
@@ -162,7 +163,7 @@ export function DataLogDialog({ onClose }: { onClose(): void }) {
 
   return (
     <Dialog
-      title="Data logging"
+      title={t('Data logging')}
       icon="chart_line"
       width={600}
       modeless
@@ -171,11 +172,11 @@ export function DataLogDialog({ onClose }: { onClose(): void }) {
         <>
           {recording ? (
             <button type="button" className="btn primary" onClick={() => stop.current()}>
-              <img src={iconUrl('control_stop')} alt="" /> Stop
+              <img src={iconUrl('control_stop')} alt="" /> {t('Stop')}
             </button>
           ) : (
             <button type="button" className="btn primary" onClick={() => void start()}>
-              <img src={iconUrl('control_play')} alt="" /> Record
+              <img src={iconUrl('control_play')} alt="" /> {t('Record')}
             </button>
           )}
           <button
@@ -184,7 +185,7 @@ export function DataLogDialog({ onClose }: { onClose(): void }) {
             disabled={samples === 0 || recording}
             onClick={saveCsv}
           >
-            <img src={iconUrl('diskette')} alt="" /> Save CSV
+            <img src={iconUrl('diskette')} alt="" /> {t('Save CSV')}
           </button>
           <button
             type="button"
@@ -192,10 +193,10 @@ export function DataLogDialog({ onClose }: { onClose(): void }) {
             disabled={samples === 0}
             onClick={() => setShowTable((v) => !v)}
           >
-            {showTable ? 'Charts' : 'Table'}
+            {showTable ? t('Charts') : t('Table')}
           </button>
           <button type="button" className="btn" onClick={onClose}>
-            Close
+            {t('Close')}
           </button>
         </>
       }
@@ -214,25 +215,27 @@ export function DataLogDialog({ onClose }: { onClose(): void }) {
                 setError(null);
               }}
             >
-              <img src={iconUrl('control_play')} alt="" /> Run in simulator
+              <img src={iconUrl('control_play')} alt="" /> {t('Run in simulator')}
             </button>
           )}
         </div>
       )}
       <div className="log-setup">
         <label>
-          Source{' '}
+          {t('Source')}{' '}
           <select
             value={source}
             disabled={recording}
             onChange={(e) => setSource(e.target.value as Source)}
           >
-            <option value="brick">Brick ({brick.client ? 'connected' : 'not connected'})</option>
-            <option value="simulator">Simulator</option>
+            <option value="brick">
+              {brick.client ? t('Brick (connected)') : t('Brick (not connected)')}
+            </option>
+            <option value="simulator">{t('Simulator')}</option>
           </select>
         </label>
         <label>
-          Every{' '}
+          {t('Every')}{' '}
           <select
             value={rate}
             disabled={recording}
@@ -240,18 +243,20 @@ export function DataLogDialog({ onClose }: { onClose(): void }) {
           >
             {RATES.map((r) => (
               <option key={r} value={r}>
-                {r} ms
+                {r} {t('ms')}
               </option>
             ))}
           </select>
         </label>
-        {samples > 0 && <span className="sim-muted">{samples} readings</span>}
+        {samples > 0 && (
+          <span className="sim-muted">{t('{count} readings', { count: samples })}</span>
+        )}
       </div>
       {source === 'brick' ? (
         <div className="log-ports">
           {[0, 1, 2, 3].map((p) => (
             <label key={p}>
-              Port {p + 1}
+              {t('Port')} {p + 1}
               <select
                 value={ports[p]}
                 disabled={recording}
@@ -264,7 +269,7 @@ export function DataLogDialog({ onClose }: { onClose(): void }) {
                 <option value="off">—</option>
                 {Object.entries(LIVE_SENSORS).map(([k, v]) => (
                   <option key={k} value={k}>
-                    {v.label}
+                    {t(v.label)}
                   </option>
                 ))}
               </select>
@@ -273,7 +278,7 @@ export function DataLogDialog({ onClose }: { onClose(): void }) {
         </div>
       ) : (
         <p className="sim-muted">
-          The simulator's sensors are the ones the running program set up.
+          {t("The simulator's sensors are the ones the running program set up.")}
         </p>
       )}
       <div className="log-ports">
@@ -285,7 +290,7 @@ export function DataLogDialog({ onClose }: { onClose(): void }) {
               disabled={recording}
               onChange={(e) => setMotors((s) => s.map((x, k) => (k === i ? e.target.checked : x)))}
             />
-            Motor {m}
+            {t('Motor')} {m}
           </label>
         ))}
       </div>
@@ -294,7 +299,7 @@ export function DataLogDialog({ onClose }: { onClose(): void }) {
           <table>
             <thead>
               <tr>
-                <th>Time (s)</th>
+                <th>{t('Time (s)')}</th>
                 {channels.map((c) => (
                   <th key={c.key}>{c.title}</th>
                 ))}

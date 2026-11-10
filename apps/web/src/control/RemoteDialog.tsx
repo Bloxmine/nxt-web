@@ -27,6 +27,7 @@ import {
   saveProfiles,
   type SavedProfiles,
 } from './store';
+import { t } from '../lib/i18n';
 
 type Target = 'brick' | 'simulator';
 type Tab = 'drive' | 'steering' | 'motors' | 'keys' | 'sequences';
@@ -172,8 +173,8 @@ export function RemoteDialog({ onClose }: { onClose(): void }) {
 
   if (!saved || !profile) {
     return (
-      <Dialog title="Remote control" icon="joystick" width={900} modeless onClose={onClose}>
-        <p className="sim-muted">Loading your controls…</p>
+      <Dialog title={t('Remote control')} icon="joystick" width={900} modeless onClose={onClose}>
+        <p className="sim-muted">{t('Loading your controls…')}</p>
       </Dialog>
     );
   }
@@ -183,7 +184,7 @@ export function RemoteDialog({ onClose }: { onClose(): void }) {
 
   return (
     <Dialog
-      title="Remote control"
+      title={t('Remote control')}
       icon="joystick"
       width={900}
       modeless
@@ -191,21 +192,23 @@ export function RemoteDialog({ onClose }: { onClose(): void }) {
       footer={
         <>
           <span className="sim-muted" style={{ marginRight: 'auto' }}>
-            Your controls are saved in this browser. Export them to keep a copy or share them.
+            {t(
+              'Your controls are saved in this browser. Export them to keep a copy or share them.',
+            )}
           </span>
           <button type="button" className="btn primary" onClick={onClose}>
-            Close
+            {t('Close')}
           </button>
         </>
       }
     >
       <div className="rc-profilebar">
         <label>
-          Controls{' '}
+          {t('Controls')}{' '}
           <select value={profile.id} onChange={(e) => choose(e.target.value)}>
             {saved.profiles.map((p) => (
               <option key={p.id} value={p.id}>
-                {p.name}
+                {t(p.name)}
               </option>
             ))}
           </select>
@@ -213,21 +216,21 @@ export function RemoteDialog({ onClose }: { onClose(): void }) {
         <input
           type="text"
           className="text-input"
-          aria-label="Name of these controls"
+          aria-label={t('Name of these controls')}
           value={profile.name}
           maxLength={60}
           onChange={(e) => update((p) => ({ ...p, name: e.target.value }))}
         />
         <select
-          aria-label="New controls"
+          aria-label={t('New controls')}
           value=""
           onChange={(e) => {
             if (e.target.value) add(createProfile(e.target.value as PresetKey));
           }}
         >
-          <option value="">New…</option>
+          <option value="">{t('New…')}</option>
           {PRESETS.map((p) => (
-            <option key={p.key} value={p.key} title={p.description}>
+            <option key={p.key} value={p.key} title={t(p.description)}>
               {p.name}
             </option>
           ))}
@@ -235,7 +238,7 @@ export function RemoteDialog({ onClose }: { onClose(): void }) {
         <button
           type="button"
           className="btn"
-          title="Make a copy of these controls"
+          title={t('Make a copy of these controls')}
           onClick={() =>
             add({
               ...(JSON.parse(JSON.stringify(profile)) as Profile),
@@ -244,25 +247,25 @@ export function RemoteDialog({ onClose }: { onClose(): void }) {
             })
           }
         >
-          <img src={iconUrl('page_copy')} alt="" /> Copy
+          <img src={iconUrl('page_copy')} alt="" /> {t('Copy')}
         </button>
         <button
           type="button"
           className="btn"
           disabled={saved.profiles.length < 2}
           onClick={() => {
-            if (!window.confirm(`Delete the controls “${profile.name}”?`)) return;
+            if (!window.confirm(t('Delete the controls “{name}”?', { name: profile.name }))) return;
             const profiles = saved.profiles.filter((p) => p.id !== profile.id);
             setSaved({ profiles, activeId: profiles[0]!.id });
           }}
         >
-          <img src={iconUrl('delete')} alt="" /> Delete
+          <img src={iconUrl('delete')} alt="" /> {t('Delete')}
         </button>
         <button type="button" className="btn" onClick={() => exportProfile(profile)}>
-          <img src={iconUrl('page_white_put')} alt="" /> Export
+          <img src={iconUrl('page_white_put')} alt="" /> {t('Export')}
         </button>
         <button type="button" className="btn" onClick={() => fileInput.current?.click()}>
-          <img src={iconUrl('folder')} alt="" /> Import
+          <img src={iconUrl('folder')} alt="" /> {t('Import')}
         </button>
         <input
           ref={fileInput}
@@ -276,7 +279,7 @@ export function RemoteDialog({ onClose }: { onClose(): void }) {
             importProfile(file)
               .then((p) => {
                 add(p);
-                setNotice(`Imported “${p.name}”.`);
+                setNotice(t('Imported “{name}”.', { name: p.name }));
               })
               .catch((err: unknown) => setNotice(err instanceof Error ? err.message : String(err)));
           }}
@@ -287,7 +290,7 @@ export function RemoteDialog({ onClose }: { onClose(): void }) {
           <img src={iconUrl('information')} alt="" />
           <span style={{ flex: 1 }}>{notice}</span>
           <button type="button" className="btn" onClick={() => setNotice(null)}>
-            OK
+            {t('OK')}
           </button>
         </div>
       )}
@@ -295,11 +298,11 @@ export function RemoteDialog({ onClose }: { onClose(): void }) {
       <div className="dialog-tabs" role="tablist">
         {(
           [
-            ['drive', 'Drive'],
-            ['steering', 'Steering'],
-            ['motors', 'Motors'],
-            ['keys', 'Keys'],
-            ['sequences', 'Sequences'],
+            ['drive', t('Drive')],
+            ['steering', t('Steering')],
+            ['motors', t('Motors')],
+            ['keys', t('Keys')],
+            ['sequences', t('Sequences')],
           ] as const
         ).map(([key, label]) => (
           <button
@@ -397,39 +400,44 @@ function DriveTab({
   const steering = profile.steering;
   let mismatch: string | null = null;
   if (simRobot && steering.kind === 'car' && !simRobot.steering)
-    mismatch =
-      'The simulated robot has two wheels, not steering. Choose Car under Tools → Robot setup to drive it like a car.';
+    mismatch = t(
+      'The simulated robot has two wheels, not steering. Choose Car under Tools → Robot setup to drive it like a car.',
+    );
   else if (simRobot?.steering && steering.kind === 'differential')
-    mismatch =
-      'The simulated robot is a car. Use car controls for it (New… → Car with a steering motor).';
+    mismatch = t(
+      'The simulated robot is a car. Use car controls for it (New… → Car with a steering motor).',
+    );
   else if (
     simRobot?.steering &&
     steering.kind === 'car' &&
     steering.steer !== simRobot.steering.motor
   )
-    mismatch = `The simulated car steers with motor ${PORT_NAMES[simRobot.steering.motor]}, these controls with motor ${PORT_NAMES[steering.steer]}. Make them the same (here under Steering, or in Tools → Robot setup).`;
+    mismatch = t(
+      'The simulated car steers with motor {robot}, these controls with motor {controls}. Make them the same (here under Steering, or in Tools → Robot setup).',
+      { robot: PORT_NAMES[simRobot.steering.motor], controls: PORT_NAMES[steering.steer] },
+    );
 
   return (
     <div className="rc-drive">
       <div className="log-setup">
         <label>
-          Drive{' '}
+          {t('Drive')}{' '}
           <select value={target} onChange={(e) => setTarget(e.target.value as Target)}>
             <option value="brick">
-              the brick ({brick.client ? 'connected' : 'not connected'})
+              {brick.client ? t('the brick (connected)') : t('the brick (not connected)')}
             </option>
-            <option value="simulator">the simulated robot</option>
+            <option value="simulator">{t('the simulated robot')}</option>
           </select>
         </label>
         {out && (
           <label>
-            Speed{' '}
+            {t('Speed')}{' '}
             <input
               type="range"
               min={10}
               max={100}
               value={out.speed}
-              aria-label="Speed"
+              aria-label={t('Speed')}
               onChange={(e) => {
                 loop?.setSpeed(e.target.valueAsNumber);
               }}
@@ -443,19 +451,21 @@ function DriveTab({
           disabled={!loop}
           onClick={() => loop?.engine.stopAll()}
         >
-          <img src={iconUrl('control_stop')} alt="" /> Stop all
+          <img src={iconUrl('control_stop')} alt="" /> {t('Stop all')}
         </button>
       </div>
 
-      {target === 'brick' && !brick.client && <ConnectPrompt what="drive it" />}
+      {target === 'brick' && !brick.client && (
+        <ConnectPrompt message={t('Connect a brick to drive it.')} />
+      )}
       {target === 'simulator' && !simulator.open && (
         <p className="notice">
           <img src={iconUrl('information')} alt="" />
           <span style={{ flex: 1 }}>
-            The simulator window is closed, so you won’t see the robot.
+            {t('The simulator window is closed, so you won’t see the robot.')}
           </span>
           <button type="button" className="btn" onClick={() => simulator.setOpen(true)}>
-            Show simulator
+            {t('Show simulator')}
           </button>
         </p>
       )}
@@ -466,31 +476,31 @@ function DriveTab({
       )}
       {simBusy && (
         <p className="notice">
-          <img src={iconUrl('information')} alt="" /> A program is running in the simulator. Stop it
-          to drive by hand.
+          <img src={iconUrl('information')} alt="" />{' '}
+          {t('A program is running in the simulator. Stop it to drive by hand.')}
         </p>
       )}
 
       <div className="rc-drive-body">
         {profile.steering.kind !== 'none' && (
           <div className="rc-pads">
-            <div className="remote-pad" role="group" aria-label="Direction buttons">
+            <div className="remote-pad" role="group" aria-label={t('Direction buttons')}>
               <span />
-              <button type="button" aria-label="Forward" {...hold(1, 0)}>
+              <button type="button" aria-label={t('Forward')} {...hold(1, 0)}>
                 ▲
               </button>
               <span />
-              <button type="button" aria-label="Left" {...hold(0, -1)}>
+              <button type="button" aria-label={t('Left')} {...hold(0, -1)}>
                 ◀
               </button>
-              <button type="button" aria-label="Stop" onClick={() => loop?.engine.stopAll()}>
+              <button type="button" aria-label={t('Stop')} onClick={() => loop?.engine.stopAll()}>
                 ■
               </button>
-              <button type="button" aria-label="Right" {...hold(0, 1)}>
+              <button type="button" aria-label={t('Right')} {...hold(0, 1)}>
                 ▶
               </button>
               <span />
-              <button type="button" aria-label="Backward" {...hold(-1, 0)}>
+              <button type="button" aria-label={t('Backward')} {...hold(-1, 0)}>
                 ▼
               </button>
               <span />
@@ -538,9 +548,9 @@ function DriveTab({
               <div key={p} className={`rc-gauge ${out?.atLimit[p] ? 'at-limit' : ''}`}>
                 <div className="rc-gauge-title">
                   <strong>{PORT_NAMES[p]}</strong> {name}
-                  {out?.atLimit[p] && <span className="rc-limit-flag">at limit</span>}
+                  {out?.atLimit[p] && <span className="rc-limit-flag">{t('at limit')}</span>}
                 </div>
-                <span className="rc-power" aria-label={`Power ${power}%`}>
+                <span className="rc-power" aria-label={t('Power {power}%', { power: power })}>
                   <span
                     className="rc-power-fill"
                     style={{
@@ -562,9 +572,9 @@ function DriveTab({
         </div>
       </div>
 
-      <h4 className="rc-heading">Your keys</h4>
+      <h4 className="rc-heading">{t('Your keys')}</h4>
       {profile.bindings.length === 0 ? (
-        <p className="sim-muted">No keys yet: add some under Keys.</p>
+        <p className="sim-muted">{t('No keys yet: add some under Keys.')}</p>
       ) : (
         <ul className="rc-cheats">
           {profile.bindings
@@ -582,10 +592,11 @@ function DriveTab({
         </ul>
       )}
       <p className="sim-muted">
-        Keys work while this tab is open (not while typing in a box). Switching to another window
-        stops the motors.
+        {t(
+          'Keys work while this tab is open (not while typing in a box). Switching to another window stops the motors.',
+        )}
         {target === 'simulator' &&
-          ' In the simulator, other motors than the wheels only show their positions here.'}
+          ' ' + t('In the simulator, other motors than the wheels only show their positions here.')}
       </p>
     </div>
   );

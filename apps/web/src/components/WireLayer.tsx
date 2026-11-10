@@ -2,6 +2,7 @@ import { wireWarning, type DataType, type Program } from '@nxt/blocks';
 import { useLayoutEffect, useRef, type RefObject } from 'react';
 import type { WireEnd } from '../editor/wiring';
 import { useWireValues } from '../sim/SimulatorContext';
+import { t } from '../lib/i18n';
 
 const COLORS: Record<DataType, string> = { number: '#e3b800', logic: '#2f9a2a', text: '#e8711a' };
 
@@ -150,8 +151,8 @@ export function WireLayer({
               >
                 <title>
                   {broken
-                    ? `Broken wire: ${wireWarning(program, wire)}`
-                    : 'Data wire (click to select, Delete to remove)'}
+                    ? t('Broken wire: {v1}', { v1: wireWarning(program, wire) })
+                    : t('Data wire (click to select, Delete to remove)')}
                 </title>
               </path>
             )}

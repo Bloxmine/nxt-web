@@ -2,7 +2,6 @@ import {
   defaultCondition,
   findBlock,
   iconOf,
-  labelOf,
   plugsOf,
   updateBlock,
   type Block,
@@ -20,6 +19,7 @@ import { FileChoice } from './FileChoice';
 import { PicturePreview } from './PicturePreview';
 import { DirectionButtons, Field, NumberInput, Radios, Select, Slider } from './fields';
 import { WiredContext } from './wired';
+import { blockName, mark, t } from '../lib/i18n';
 
 const SENSOR_PORTS = [
   [1, '1'],
@@ -40,8 +40,8 @@ export function ConfigPanel({ onEditVariables }: { onEditVariables(): void }) {
 
   if (!found) {
     return (
-      <section className="config-panel" aria-label="Configuration">
-        <div className="config-empty">Select a block to change its settings.</div>
+      <section className="config-panel" aria-label={t('Configuration')}>
+        <div className="config-empty">{t('Select a block to change its settings.')}</div>
       </section>
     );
   }
@@ -55,12 +55,12 @@ export function ConfigPanel({ onEditVariables }: { onEditVariables(): void }) {
     });
 
   return (
-    <section className="config-panel" aria-label={`${labelOf(block)} settings`}>
+    <section className="config-panel" aria-label={t('{v1} settings', { v1: blockName(block) })}>
       <div className="config-side">
         <img src={iconUrl(iconOf(block), 32)} alt="" />
         {block.kind === 'myBlock'
-          ? (state.program.myBlocks.find((m) => m.id === block.ref)?.name ?? 'My Block')
-          : labelOf(block)}
+          ? (state.program.myBlocks.find((m) => m.id === block.ref)?.name ?? t('My Block'))
+          : blockName(block)}
       </div>
       <div className="config-body">
         <WiredContext.Provider value={wiredLabels(state.program, block)}>
@@ -95,10 +95,10 @@ interface FieldsProps {
 
 function DurationField({ value, onChange }: { value: Duration; onChange(d: Duration): void }) {
   return (
-    <Field label="Duration" icon="hourglass">
+    <Field label={mark('Duration')} icon="hourglass">
       {value.unit !== 'unlimited' && (
         <NumberInput
-          label="Duration amount"
+          label={mark('Duration amount')}
           value={value.value}
           min={0}
           step={value.unit === 'degrees' ? 1 : 0.1}
@@ -106,13 +106,13 @@ function DurationField({ value, onChange }: { value: Duration; onChange(d: Durat
         />
       )}
       <Select
-        label="Duration unit"
+        label={mark('Duration unit')}
         value={value.unit}
         options={[
-          ['unlimited', 'Unlimited'],
-          ['degrees', 'Degrees'],
-          ['rotations', 'Rotations'],
-          ['seconds', 'Seconds'],
+          ['unlimited', t('Unlimited')],
+          ['degrees', t('Degrees')],
+          ['rotations', t('Rotations')],
+          ['seconds', t('Seconds')],
         ]}
         onChange={(unit) =>
           onChange(
@@ -139,13 +139,13 @@ function NextAction({
   id: string;
 }) {
   return (
-    <Field label="Next action">
+    <Field label={mark('Next action')}>
       <Radios
         name={`next-${id}`}
         value={value}
         options={[
-          ['brake', 'Brake'],
-          ['coast', 'Coast'],
+          ['brake', t('Brake')],
+          ['coast', t('Coast')],
         ]}
         onChange={onChange}
       />
@@ -159,7 +159,7 @@ function BlockFields({ block, update, program, onEditVariables }: FieldsProps) {
     case 'move':
       return (
         <>
-          <Field label="Port" icon="cog">
+          <Field label={mark('Port')} icon="cog">
             {(['A', 'B', 'C'] as const).map((p) => (
               <label key={p} className="check">
                 <input
@@ -177,16 +177,16 @@ function BlockFields({ block, update, program, onEditVariables }: FieldsProps) {
               </label>
             ))}
           </Field>
-          <Field label="Direction">
+          <Field label={mark('Direction')}>
             <DirectionButtons
               value={block.direction}
               onChange={(direction) => update({ direction })}
             />
           </Field>
-          <Field label="Steering">
+          <Field label={mark('Steering')}>
             <span>{block.ports[0] ?? ''}</span>
             <Slider
-              label="Steering"
+              label={mark('Steering')}
               min={-100}
               max={100}
               value={block.steering}
@@ -194,9 +194,9 @@ function BlockFields({ block, update, program, onEditVariables }: FieldsProps) {
               end={<span>{block.ports[1] ?? ''}</span>}
             />
           </Field>
-          <Field label="Power">
+          <Field label={mark('Power')}>
             <Slider
-              label="Power"
+              label={mark('Power')}
               min={0}
               max={100}
               value={block.power}
@@ -214,7 +214,7 @@ function BlockFields({ block, update, program, onEditVariables }: FieldsProps) {
     case 'motor':
       return (
         <>
-          <Field label="Port" icon="cog">
+          <Field label={mark('Port')} icon="cog">
             <Radios
               name={`port-${block.id}`}
               value={block.port}
@@ -222,40 +222,40 @@ function BlockFields({ block, update, program, onEditVariables }: FieldsProps) {
               onChange={(port) => update({ port })}
             />
           </Field>
-          <Field label="Direction">
+          <Field label={mark('Direction')}>
             <DirectionButtons
               value={block.direction}
               onChange={(direction) => update({ direction })}
             />
           </Field>
-          <Field label="Power">
+          <Field label={mark('Power')}>
             <Slider
-              label="Power"
+              label={mark('Power')}
               min={0}
               max={100}
               value={block.power}
               onChange={(power) => update({ power })}
             />
           </Field>
-          <Field label="Control">
+          <Field label={mark('Control')}>
             <label className="check">
               <input
                 type="checkbox"
                 checked={block.regulated}
                 onChange={(e) => update({ regulated: e.target.checked })}
               />
-              Motor power (keep speed under load)
+              {t('Motor power (keep speed under load)')}
             </label>
           </Field>
           <DurationField value={block.duration} onChange={(duration) => update({ duration })} />
-          <Field label="Wait">
+          <Field label={mark('Wait')}>
             <label className="check">
               <input
                 type="checkbox"
                 checked={block.wait}
                 onChange={(e) => update({ wait: e.target.checked })}
               />
-              Wait for completion
+              {t('Wait for completion')}
             </label>
           </Field>
           <NextAction
@@ -268,30 +268,30 @@ function BlockFields({ block, update, program, onEditVariables }: FieldsProps) {
     case 'sound':
       return (
         <>
-          <Field label="Action" icon="sound">
+          <Field label={mark('Action')} icon="sound">
             <Radios
               name={`sound-${block.id}`}
               value={block.action}
               options={[
-                ['tone', 'Tone'],
-                ['file', 'Sound file'],
-                ['stop', 'Stop'],
+                ['tone', t('Tone')],
+                ['file', t('Sound file')],
+                ['stop', t('Stop')],
               ]}
               onChange={(action) => update({ action })}
             />
           </Field>
           {block.action === 'tone' && (
-            <Field label="Tone">
+            <Field label={mark('Tone')}>
               <NumberInput
-                label="Frequency"
+                label={mark('Frequency')}
                 value={block.frequency}
                 min={200}
                 max={14000}
                 onChange={(frequency) => update({ frequency })}
               />
-              Hz
+              {t('Hz')}
               <Select
-                label="Note"
+                label={mark('Note')}
                 value={String(block.frequency)}
                 options={NOTES}
                 onChange={(f) => update({ frequency: Number(f) })}
@@ -299,9 +299,9 @@ function BlockFields({ block, update, program, onEditVariables }: FieldsProps) {
             </Field>
           )}
           {block.action === 'file' && (
-            <Field label="File">
+            <Field label={mark('File')}>
               <FileChoice
-                label="Sound file"
+                label={mark('Sound file')}
                 extension="rso"
                 value={block.file.replace(/\.rso$/i, '')}
                 onChange={(file) => update({ file })}
@@ -311,34 +311,34 @@ function BlockFields({ block, update, program, onEditVariables }: FieldsProps) {
           {block.action !== 'stop' && (
             <>
               {block.action === 'tone' && (
-                <Field label="Duration">
+                <Field label={mark('Duration')}>
                   <NumberInput
-                    label="Seconds"
+                    label={mark('Seconds')}
                     value={block.seconds}
                     min={0}
                     step={0.1}
                     onChange={(seconds) => update({ seconds })}
                   />
-                  seconds
+                  {t('seconds')}
                 </Field>
               )}
-              <Field label="Volume" icon="sound">
+              <Field label={mark('Volume')} icon="sound">
                 <Slider
-                  label="Volume"
+                  label={mark('Volume')}
                   min={0}
                   max={100}
                   value={block.volume}
                   onChange={(volume) => update({ volume })}
                 />
               </Field>
-              <Field label="Wait">
+              <Field label={mark('Wait')}>
                 <label className="check">
                   <input
                     type="checkbox"
                     checked={block.wait}
                     onChange={(e) => update({ wait: e.target.checked })}
                   />
-                  Wait for completion
+                  {t('Wait for completion')}
                 </label>
                 {block.action === 'file' && (
                   <label className="check">
@@ -347,7 +347,7 @@ function BlockFields({ block, update, program, onEditVariables }: FieldsProps) {
                       checked={block.repeat}
                       onChange={(e) => update({ repeat: e.target.checked })}
                     />
-                    Repeat
+                    {t('Repeat')}
                   </label>
                 )}
               </Field>
@@ -358,16 +358,16 @@ function BlockFields({ block, update, program, onEditVariables }: FieldsProps) {
     case 'display':
       return (
         <>
-          <Field label="Action" icon="monitor">
+          <Field label={mark('Action')} icon="monitor">
             <Select
-              label="Display action"
+              label={mark('Display action')}
               value={block.action}
               options={[
-                ['text', 'Text'],
-                ['variable', 'Number variable'],
-                ['image', 'Image'],
-                ['drawing', 'Drawing'],
-                ['reset', 'Clear screen'],
+                ['text', t('Text')],
+                ['variable', t('Number variable')],
+                ['image', t('Image')],
+                ['drawing', t('Drawing')],
+                ['reset', t('Clear screen')],
               ]}
               onChange={(action) =>
                 // Pictures are placed by pixel, like in NXT-G; start at the bottom-left.
@@ -377,19 +377,19 @@ function BlockFields({ block, update, program, onEditVariables }: FieldsProps) {
           </Field>
           {block.action === 'drawing' && (
             <>
-              <Field label="Shape">
+              <Field label={mark('Shape')}>
                 <Radios
                   name={`ds-${block.id}`}
                   value={block.shape ?? 'line'}
                   options={[
-                    ['point', 'Point'],
-                    ['line', 'Line'],
-                    ['circle', 'Circle'],
+                    ['point', t('Point')],
+                    ['line', t('Line')],
+                    ['circle', t('Circle')],
                   ]}
                   onChange={(shape) => update({ shape })}
                 />
               </Field>
-              <Field label="From">
+              <Field label={mark('From')}>
                 X
                 <NumberInput
                   label="X"
@@ -408,10 +408,10 @@ function BlockFields({ block, update, program, onEditVariables }: FieldsProps) {
                 />
               </Field>
               {(block.shape ?? 'line') === 'line' && (
-                <Field label="To">
+                <Field label={mark('To')}>
                   X
                   <NumberInput
-                    label="End X"
+                    label={mark('End X')}
                     value={block.endX ?? 0}
                     min={0}
                     max={99}
@@ -419,7 +419,7 @@ function BlockFields({ block, update, program, onEditVariables }: FieldsProps) {
                   />
                   Y
                   <NumberInput
-                    label="End Y"
+                    label={mark('End Y')}
                     value={block.endY ?? 0}
                     min={0}
                     max={63}
@@ -428,9 +428,9 @@ function BlockFields({ block, update, program, onEditVariables }: FieldsProps) {
                 </Field>
               )}
               {block.shape === 'circle' && (
-                <Field label="Radius">
+                <Field label={mark('Radius')}>
                   <NumberInput
-                    label="Radius"
+                    label={mark('Radius')}
                     value={block.radius ?? 5}
                     min={0}
                     max={63}
@@ -441,9 +441,9 @@ function BlockFields({ block, update, program, onEditVariables }: FieldsProps) {
             </>
           )}
           {block.action === 'image' && (
-            <Field label="File" icon="monitor_window">
+            <Field label={mark('File')} icon="monitor_window">
               <FileChoice
-                label="Picture file"
+                label={mark('Picture file')}
                 extension="ric"
                 value={(block.image ?? 'Smile 01').replace(/\.ric$/i, '')}
                 onChange={(image) => update({ image })}
@@ -451,19 +451,19 @@ function BlockFields({ block, update, program, onEditVariables }: FieldsProps) {
             </Field>
           )}
           {block.action === 'text' && (
-            <Field label="Text" icon="text">
+            <Field label={mark('Text')} icon="text">
               <input
                 className="text-input"
-                aria-label="Text"
+                aria-label={t('Text')}
                 value={block.text}
                 onChange={(e) => update({ text: e.target.value })}
               />
             </Field>
           )}
           {block.action === 'variable' && (
-            <Field label="Variable" icon="tag_red">
+            <Field label={mark('Variable')} icon="tag_red">
               <Select
-                label="Variable"
+                label={mark('Variable')}
                 value={block.variable}
                 options={variableOptions}
                 onChange={(variable) => update({ variable })}
@@ -472,10 +472,10 @@ function BlockFields({ block, update, program, onEditVariables }: FieldsProps) {
           )}
           {block.action !== 'reset' && block.action !== 'drawing' && (
             <>
-              <Field label="Position">
+              <Field label={mark('Position')}>
                 X
                 <NumberInput
-                  label="X position"
+                  label={mark('X position')}
                   value={block.x}
                   min={0}
                   max={99}
@@ -485,7 +485,7 @@ function BlockFields({ block, update, program, onEditVariables }: FieldsProps) {
                   <>
                     Y
                     <NumberInput
-                      label="Y position (from the bottom)"
+                      label={mark('Y position (from the bottom)')}
                       value={block.y ?? (8 - block.line) * 8}
                       min={0}
                       max={63}
@@ -494,9 +494,9 @@ function BlockFields({ block, update, program, onEditVariables }: FieldsProps) {
                   </>
                 ) : (
                   <>
-                    Line
+                    {t('Line')}
                     <Select
-                      label="Line"
+                      label={mark('Line')}
                       value={block.line}
                       options={[1, 2, 3, 4, 5, 6, 7, 8].map((n) => [n, String(n)] as const)}
                       onChange={(line) => update({ line })}
@@ -504,14 +504,14 @@ function BlockFields({ block, update, program, onEditVariables }: FieldsProps) {
                   </>
                 )}
               </Field>
-              <Field label="Display">
+              <Field label={mark('Display')}>
                 <label className="check">
                   <input
                     type="checkbox"
                     checked={block.clear}
                     onChange={(e) => update({ clear: e.target.checked })}
                   />
-                  Clear first
+                  {t('Clear first')}
                 </label>
               </Field>
             </>
@@ -528,11 +528,11 @@ function BlockFields({ block, update, program, onEditVariables }: FieldsProps) {
     case 'wait':
       return (
         <>
-          <Field label="Control" icon="hourglass">
+          <Field label={mark('Control')} icon="hourglass">
             <Select
-              label="Wait for"
+              label={mark('Wait for')}
               value={block.control.type === 'time' ? 'time' : block.control.condition.source}
-              options={[['time', 'Time'], ...CONDITION_OPTIONS]}
+              options={[['time', t('Time')], ...CONDITION_OPTIONS]}
               onChange={(v) =>
                 update({
                   control:
@@ -544,15 +544,15 @@ function BlockFields({ block, update, program, onEditVariables }: FieldsProps) {
             />
           </Field>
           {block.control.type === 'time' ? (
-            <Field label="Until">
+            <Field label={mark('Until')}>
               <NumberInput
-                label="Seconds"
+                label={mark('Seconds')}
                 value={block.control.seconds}
                 min={0}
                 step={0.1}
                 onChange={(seconds) => update({ control: { type: 'time', seconds } })}
               />
-              seconds
+              {t('seconds')}
             </Field>
           ) : (
             <ConditionFields
@@ -568,16 +568,16 @@ function BlockFields({ block, update, program, onEditVariables }: FieldsProps) {
       const control = block.control;
       return (
         <>
-          <Field label="Control" icon="arrow_refresh">
+          <Field label={mark('Control')} icon="arrow_refresh">
             <Select
-              label="Loop control"
+              label={mark('Loop control')}
               value={control.type === 'sensor' ? control.condition.source : control.type}
               options={[
-                ['forever', 'Forever'],
-                ['count', 'Count'],
-                ['time', 'Time'],
+                ['forever', t('Forever')],
+                ['count', t('Count')],
+                ['time', t('Time')],
                 ...CONDITION_OPTIONS,
-                ['logic', 'Logic (wired value)'],
+                ['logic', t('Logic (wired value)')],
               ]}
               onChange={(v) =>
                 update({
@@ -594,26 +594,26 @@ function BlockFields({ block, update, program, onEditVariables }: FieldsProps) {
             />
           </Field>
           {control.type === 'count' && (
-            <Field label="Count">
+            <Field label={mark('Count')}>
               <NumberInput
-                label="Count"
+                label={mark('Count')}
                 value={control.count}
                 min={0}
                 onChange={(count) => update({ control: { type: 'count', count } })}
               />
-              times
+              {t('times')}
             </Field>
           )}
           {control.type === 'time' && (
-            <Field label="Until">
+            <Field label={mark('Until')}>
               <NumberInput
-                label="Seconds"
+                label={mark('Seconds')}
                 value={control.seconds}
                 min={0}
                 step={0.1}
                 onChange={(seconds) => update({ control: { type: 'time', seconds } })}
               />
-              seconds
+              {t('seconds')}
             </Field>
           )}
           {control.type === 'sensor' && (
@@ -626,17 +626,17 @@ function BlockFields({ block, update, program, onEditVariables }: FieldsProps) {
           )}
           {control.type !== 'forever' && (
             <p className="sim-muted" style={{ margin: 0 }}>
-              Checked after each pass.
+              {t('Checked after each pass.')}
             </p>
           )}
-          <Field label="Counter">
+          <Field label={mark('Counter')}>
             <label className="check">
               <input
                 type="checkbox"
                 checked={block.showCounter ?? false}
                 onChange={(e) => update({ showCounter: e.target.checked })}
               />
-              Show counter plug
+              {t('Show counter plug')}
             </label>
           </Field>
         </>
@@ -645,14 +645,14 @@ function BlockFields({ block, update, program, onEditVariables }: FieldsProps) {
     case 'switch':
       return (
         <>
-          <Field label="Control" icon="arrow_switch">
+          <Field label={mark('Control')} icon="arrow_switch">
             <Select
-              label="Switch on"
+              label={mark('Switch on')}
               value={block.condition.source}
               options={[
                 ...CONDITION_OPTIONS,
-                ['logic', 'Logic (wired value)'],
-                ['value', 'Value (wired number or text)'],
+                ['logic', t('Logic (wired value)')],
+                ['value', t('Value (wired number or text)')],
               ]}
               onChange={(v) =>
                 update(
@@ -681,7 +681,7 @@ function BlockFields({ block, update, program, onEditVariables }: FieldsProps) {
                 onChange={(condition) => update({ condition, cases: undefined } as Partial<Block>)}
               />
               <p style={{ margin: 0, color: 'var(--text-muted)' }}>
-                Top branch runs when true, bottom when false.
+                {t('Top branch runs when true, bottom when false.')}
               </p>
             </>
           )}
@@ -689,7 +689,7 @@ function BlockFields({ block, update, program, onEditVariables }: FieldsProps) {
       );
     case 'resetRotation':
       return (
-        <Field label="Port" icon="cog">
+        <Field label={mark('Port')} icon="cog">
           <Radios
             name={`port-${block.id}`}
             value={block.port}
@@ -701,32 +701,32 @@ function BlockFields({ block, update, program, onEditVariables }: FieldsProps) {
     case 'variable':
       return (
         <>
-          <Field label="Variable" icon="tag_red">
+          <Field label={mark('Variable')} icon="tag_red">
             <Select
-              label="Variable"
+              label={mark('Variable')}
               value={block.name}
               options={variableOptions}
               onChange={(name) => update({ name })}
             />
             <button type="button" className="btn" onClick={onEditVariables}>
-              Edit variables…
+              {t('Edit variables…')}
             </button>
           </Field>
-          <Field label="Action">
+          <Field label={mark('Action')}>
             <Radios
               name={`var-${block.id}`}
               value={block.action}
               options={[
-                ['read', 'Read'],
-                ['set', 'Set to'],
-                ['change', 'Change by'],
+                ['read', t('Read')],
+                ['set', t('Set to')],
+                ['change', t('Change by')],
               ]}
               onChange={(action) => update({ action })}
             />
           </Field>
-          <Field label="Value">
+          <Field label={mark('Value')}>
             <NumberInput
-              label="Value"
+              label={mark('Value')}
               value={block.value}
               step={1}
               onChange={(value) => update({ value })}
@@ -735,38 +735,38 @@ function BlockFields({ block, update, program, onEditVariables }: FieldsProps) {
         </>
       );
     case 'myBlock':
-      return <p>Double-click the block to open and edit it.</p>;
+      return <p>{t('Double-click the block to open and edit it.')}</p>;
     case 'myBlockParam':
       return (
         <>
-          <Field label="Name" icon="tag_red">
+          <Field label={mark('Name')} icon="tag_red">
             <input
               className="text-input"
-              aria-label="Parameter name"
+              aria-label={t('Parameter name')}
               value={block.name}
               maxLength={24}
               onChange={(e) => update({ name: e.target.value })}
             />
           </Field>
-          <Field label="Direction">
+          <Field label={mark('Direction')}>
             <Radios
               name={`param-${block.id}`}
               value={block.direction}
               options={[
-                ['in', 'Input (the caller wires a value in)'],
-                ['out', 'Output (hands a value back)'],
+                ['in', t('Input (the caller wires a value in)')],
+                ['out', t('Output (hands a value back)')],
               ]}
               onChange={(direction) => update({ direction })}
             />
           </Field>
-          <Field label="Type">
+          <Field label={mark('Type')}>
             <Select
-              label="Parameter type"
+              label={mark('Parameter type')}
               value={block.valueType}
               options={[
-                ['number', 'Number'],
-                ['logic', 'Logic'],
-                ['text', 'Text'],
+                ['number', t('Number')],
+                ['logic', t('Logic')],
+                ['text', t('Text')],
               ]}
               onChange={(valueType) => update({ valueType })}
             />
@@ -774,10 +774,10 @@ function BlockFields({ block, update, program, onEditVariables }: FieldsProps) {
         </>
       );
     case 'stop':
-      return <p>Ends the program when reached.</p>;
+      return <p>{t('Ends the program when reached.')}</p>;
     case 'resetTimer':
       return (
-        <Field label="Timer" icon="stopwatch_finish">
+        <Field label={mark('Timer')} icon="stopwatch_finish">
           <Radios
             name={`rt-${block.id}`}
             value={String(block.timer ?? 1)}
@@ -793,53 +793,53 @@ function BlockFields({ block, update, program, onEditVariables }: FieldsProps) {
     case 'file':
       return (
         <>
-          <Field label="Action" icon="page_white_text">
+          <Field label={mark('Action')} icon="page_white_text">
             <Radios
               name={`fa-${block.id}`}
               value={block.action}
               options={[
-                ['read', 'Read'],
-                ['write', 'Write'],
-                ['close', 'Close'],
-                ['delete', 'Delete'],
+                ['read', t('Read')],
+                ['write', t('Write')],
+                ['close', t('Close')],
+                ['delete', t('Delete')],
               ]}
               onChange={(action) => update({ action })}
             />
           </Field>
-          <Field label="Name">
+          <Field label={mark('Name')}>
             <input
               className="text-input"
-              aria-label="File name"
+              aria-label={t('File name')}
               value={block.file}
               maxLength={15}
               onChange={(e) => update({ file: e.target.value })}
             />
           </Field>
           {(block.action === 'read' || block.action === 'write') && (
-            <Field label="Type">
+            <Field label={mark('Type')}>
               <Radios
                 name={`ft-${block.id}`}
                 value={block.type}
                 options={[
-                  ['text', 'Text'],
-                  ['number', 'Number'],
+                  ['text', t('Text')],
+                  ['number', t('Number')],
                 ]}
                 onChange={(type) => update({ type })}
               />
             </Field>
           )}
           {block.action === 'write' && (
-            <Field label="Value">
+            <Field label={mark('Value')}>
               {block.type === 'text' ? (
                 <input
                   className="text-input"
-                  aria-label="Text to write"
+                  aria-label={t('Text to write')}
                   value={block.text}
                   onChange={(e) => update({ text: e.target.value })}
                 />
               ) : (
                 <NumberInput
-                  label="Number to write"
+                  label={mark('Number to write')}
                   value={block.number}
                   onChange={(number) => update({ number })}
                 />
@@ -853,12 +853,12 @@ function BlockFields({ block, update, program, onEditVariables }: FieldsProps) {
       return (
         <>
           {block.kind === 'sendMessage' && (
-            <Field label="Connection" icon="bluetooth">
+            <Field label={mark('Connection')} icon="bluetooth">
               <Radios
                 name={`mc-${block.id}`}
                 value={String(block.connection)}
                 options={[
-                  ['0', '0 (master)'],
+                  ['0', t('0 (master)')],
                   ['1', '1'],
                   ['2', '2'],
                   ['3', '3'],
@@ -867,31 +867,34 @@ function BlockFields({ block, update, program, onEditVariables }: FieldsProps) {
               />
             </Field>
           )}
-          <Field label="Mailbox" icon={block.kind === 'sendMessage' ? 'email_go' : 'email_open'}>
+          <Field
+            label={mark('Mailbox')}
+            icon={block.kind === 'sendMessage' ? 'email_go' : 'email_open'}
+          >
             <Select
-              label="Mailbox"
+              label={mark('Mailbox')}
               value={block.mailbox}
               options={[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => [n, String(n)] as const)}
               onChange={(mailbox) => update({ mailbox })}
             />
           </Field>
-          <Field label="Type">
+          <Field label={mark('Type')}>
             <Radios
               name={`mt-${block.id}`}
               value={block.type}
               options={[
-                ['text', 'Text'],
-                ['number', 'Number'],
-                ['logic', 'Logic'],
+                ['text', t('Text')],
+                ['number', t('Number')],
+                ['logic', t('Logic')],
               ]}
               onChange={(type) => update({ type })}
             />
           </Field>
           {block.kind === 'sendMessage' && (
-            <Field label="Message">
+            <Field label={mark('Message')}>
               {block.type === 'number' && (
                 <NumberInput
-                  label="Message"
+                  label={mark('Message')}
                   value={block.number}
                   onChange={(number) => update({ number })}
                 />
@@ -901,8 +904,8 @@ function BlockFields({ block, update, program, onEditVariables }: FieldsProps) {
                   name={`ml-${block.id}`}
                   value={block.logic ? 'true' : 'false'}
                   options={[
-                    ['true', 'True'],
-                    ['false', 'False'],
+                    ['true', t('True')],
+                    ['false', t('False')],
                   ]}
                   onChange={(v) => update({ logic: v === 'true' })}
                 />
@@ -910,7 +913,7 @@ function BlockFields({ block, update, program, onEditVariables }: FieldsProps) {
               {block.type === 'text' && (
                 <input
                   className="text-input"
-                  aria-label="Message"
+                  aria-label={t('Message')}
                   value={block.text}
                   maxLength={58}
                   onChange={(e) => update({ text: e.target.value })}
@@ -923,22 +926,22 @@ function BlockFields({ block, update, program, onEditVariables }: FieldsProps) {
     case 'constant':
       return (
         <>
-          <Field label="Type" icon="anchor">
+          <Field label={mark('Type')} icon="anchor">
             <Radios
               name={`ct-${block.id}`}
               value={block.valueType}
               options={[
-                ['number', 'Number'],
-                ['logic', 'Logic'],
-                ['text', 'Text'],
+                ['number', t('Number')],
+                ['logic', t('Logic')],
+                ['text', t('Text')],
               ]}
               onChange={(valueType) => update({ valueType })}
             />
           </Field>
-          <Field label="Value">
+          <Field label={mark('Value')}>
             {block.valueType === 'number' && (
               <NumberInput
-                label="Value"
+                label={mark('Value')}
                 value={block.number}
                 onChange={(number) => update({ number })}
               />
@@ -948,8 +951,8 @@ function BlockFields({ block, update, program, onEditVariables }: FieldsProps) {
                 name={`cv-${block.id}`}
                 value={block.logic ? 'true' : 'false'}
                 options={[
-                  ['true', 'True'],
-                  ['false', 'False'],
+                  ['true', t('True')],
+                  ['false', t('False')],
                 ]}
                 onChange={(v) => update({ logic: v === 'true' })}
               />
@@ -957,7 +960,7 @@ function BlockFields({ block, update, program, onEditVariables }: FieldsProps) {
             {block.valueType === 'text' && (
               <input
                 className="text-input"
-                aria-label="Value"
+                aria-label={t('Value')}
                 value={block.text}
                 onChange={(e) => update({ text: e.target.value })}
               />
@@ -968,7 +971,7 @@ function BlockFields({ block, update, program, onEditVariables }: FieldsProps) {
     case 'colorLamp':
       return (
         <>
-          <Field label="Port" icon="connect">
+          <Field label={mark('Port')} icon="connect">
             <Radios
               name={`lp-${block.id}`}
               value={String(block.port)}
@@ -976,25 +979,25 @@ function BlockFields({ block, update, program, onEditVariables }: FieldsProps) {
               onChange={(p) => update({ port: Number(p) as SensorPort })}
             />
           </Field>
-          <Field label="Action" icon="color_adjustment">
+          <Field label={mark('Action')} icon="color_adjustment">
             <Radios
               name={`lo-${block.id}`}
               value={block.on ? 'on' : 'off'}
               options={[
-                ['on', 'On'],
-                ['off', 'Off'],
+                ['on', t('On')],
+                ['off', t('Off')],
               ]}
               onChange={(v) => update({ on: v === 'on' })}
             />
           </Field>
-          <Field label="Color">
+          <Field label={mark('Color')}>
             <Radios
               name={`lc-${block.id}`}
               value={block.color}
               options={[
-                ['red', 'Red'],
-                ['green', 'Green'],
-                ['blue', 'Blue'],
+                ['red', t('Red')],
+                ['green', t('Green')],
+                ['blue', t('Blue')],
               ]}
               onChange={(color) => update({ color })}
             />
@@ -1004,9 +1007,9 @@ function BlockFields({ block, update, program, onEditVariables }: FieldsProps) {
     case 'sensor':
       return (
         <>
-          <Field label="Sensor" icon="hand_point">
+          <Field label={mark('Sensor')} icon="hand_point">
             <Select
-              label="Sensor"
+              label={mark('Sensor')}
               value={block.condition.source}
               options={SENSOR_BLOCK_OPTIONS}
               onChange={(source) =>
@@ -1028,35 +1031,35 @@ function BlockFields({ block, update, program, onEditVariables }: FieldsProps) {
 }
 
 const SENSOR_BLOCK_OPTIONS = [
-  ['touch', 'Touch sensor'],
-  ['light', 'Light sensor'],
-  ['sound', 'Sound sensor'],
-  ['ultrasonic', 'Ultrasonic sensor'],
-  ['color', 'Color sensor'],
-  ['rotation', 'Rotation sensor'],
-  ['timer', 'Timer'],
-  ['button', 'NXT buttons'],
+  ['touch', mark('Touch sensor')],
+  ['light', mark('Light sensor')],
+  ['sound', mark('Sound sensor')],
+  ['ultrasonic', mark('Ultrasonic sensor')],
+  ['color', mark('Color sensor')],
+  ['rotation', mark('Rotation sensor')],
+  ['timer', mark('Timer')],
+  ['button', mark('NXT buttons')],
 ] as const;
 
 const CONDITION_OPTIONS = [
-  ['touch', 'Touch sensor'],
-  ['light', 'Light sensor'],
-  ['sound', 'Sound sensor'],
-  ['ultrasonic', 'Ultrasonic sensor'],
-  ['color', 'Color sensor'],
-  ['rotation', 'Rotation sensor'],
-  ['timer', 'Timer'],
-  ['button', 'NXT buttons'],
-  ['variable', 'Variable'],
+  ['touch', mark('Touch sensor')],
+  ['light', mark('Light sensor')],
+  ['sound', mark('Sound sensor')],
+  ['ultrasonic', mark('Ultrasonic sensor')],
+  ['color', mark('Color sensor')],
+  ['rotation', mark('Rotation sensor')],
+  ['timer', mark('Timer')],
+  ['button', mark('NXT buttons')],
+  ['variable', mark('Variable')],
 ] as const satisfies readonly (readonly [ConditionSource, string])[];
 
 const COLOR_OPTIONS = [
-  ['black', 'Black'],
-  ['blue', 'Blue'],
-  ['green', 'Green'],
-  ['yellow', 'Yellow'],
-  ['red', 'Red'],
-  ['white', 'White'],
+  ['black', mark('Black')],
+  ['blue', mark('Blue')],
+  ['green', mark('Green')],
+  ['yellow', mark('Yellow')],
+  ['red', mark('Red')],
+  ['white', mark('White')],
 ] as const;
 
 /** Case values and default case of a value switch. */
@@ -1073,34 +1076,34 @@ function CaseFields({
     update({ cases: next, defaultCase: Math.min(defaultCase, next.length - 1) } as Partial<Block>);
   return (
     <>
-      <Field label="Type">
+      <Field label={mark('Type')}>
         <Radios
           name={`vt-${block.id}`}
           value={text ? 'text' : 'number'}
           options={[
-            ['number', 'Number'],
-            ['text', 'Text'],
+            ['number', t('Number')],
+            ['text', t('Text')],
           ]}
           onChange={(valueType) =>
             update({ condition: { source: 'value', valueType } } as Partial<Block>)
           }
         />
       </Field>
-      <Field label="Cases" icon="chart_bullseye">
+      <Field label={mark('Cases')} icon="chart_bullseye">
         <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', alignItems: 'center' }}>
           {cases.map((c, i) => (
             <span key={i} style={{ display: 'inline-flex', alignItems: 'center', gap: 2 }}>
               <input
                 type="radio"
                 name={`def-${block.id}`}
-                title="Default case"
-                aria-label={`Make case ${i + 1} the default`}
+                title={t('Default case')}
+                aria-label={t('Make case {v1} the default', { v1: i + 1 })}
                 checked={(block.defaultCase ?? 0) === i}
                 onChange={() => setCases(cases, i)}
               />
               <input
                 className="num-input"
-                aria-label={`Case ${i + 1} value`}
+                aria-label={t('Case {v1} value', { v1: i + 1 })}
                 value={String(c.value)}
                 onChange={(e) =>
                   setCases(
@@ -1120,7 +1123,7 @@ function CaseFields({
             style={{ minWidth: 0 }}
             onClick={() => setCases([...cases, { value: text ? '' : cases.length, blocks: [] }])}
           >
-            + Case
+            {t('+ Case')}
           </button>
           <button
             type="button"
@@ -1129,12 +1132,12 @@ function CaseFields({
             disabled={cases.length <= 2}
             onClick={() => setCases(cases.slice(0, -1))}
           >
-            − Case
+            {t('− Case')}
           </button>
         </div>
       </Field>
       <p style={{ margin: 0, color: 'var(--text-muted)' }}>
-        Wire a value into the switch plug. The marked case runs when no value matches.
+        {t('Wire a value into the switch plug. The marked case runs when no value matches.')}
       </p>
     </>
   );
@@ -1174,7 +1177,7 @@ function ConditionFields({
 }) {
   const port =
     'port' in c && typeof c.port === 'number' ? (
-      <Field label="Port" icon="connect">
+      <Field label={mark('Port')} icon="connect">
         <Radios
           name={`sport-${id}`}
           value={String(c.port)}
@@ -1186,19 +1189,19 @@ function ConditionFields({
 
   switch (c.source) {
     case 'logic':
-      return <p style={{ margin: 0 }}>Wire a yes/no value into the block’s plug.</p>;
+      return <p style={{ margin: 0 }}>{t('Wire a yes/no value into the block’s plug.')}</p>;
     case 'touch':
       return (
         <>
           {port}
-          <Field label="Action" icon="hand_point">
+          <Field label={mark('Action')} icon="hand_point">
             <Radios
               name={`touch-${id}`}
               value={c.action}
               options={[
-                ['pressed', 'Pressed'],
-                ['released', 'Released'],
-                ['bumped', 'Bumped'],
+                ['pressed', t('Pressed')],
+                ['released', t('Released')],
+                ['bumped', t('Bumped')],
               ]}
               onChange={(action) => onChange({ ...c, action })}
             />
@@ -1210,15 +1213,15 @@ function ConditionFields({
       return (
         <>
           {port}
-          <Field label="Until" icon={c.source === 'light' ? 'lightbulb' : 'microphone'}>
+          <Field label={mark('Until')} icon={c.source === 'light' ? 'lightbulb' : 'microphone'}>
             <Select
-              label="Compare"
+              label={mark('Compare')}
               value={c.compare}
               options={COMPARE}
               onChange={(compare) => onChange({ ...c, compare })}
             />
             <Slider
-              label="Level"
+              label={mark('Level')}
               min={0}
               max={100}
               value={c.value}
@@ -1233,7 +1236,7 @@ function ConditionFields({
                   checked={c.floodlight}
                   onChange={(e) => onChange({ ...c, floodlight: e.target.checked })}
                 />
-                Generate light
+                {t('Generate light')}
               </label>
             ) : (
               <label className="check">
@@ -1242,7 +1245,7 @@ function ConditionFields({
                   checked={c.dba}
                   onChange={(e) => onChange({ ...c, dba: e.target.checked })}
                 />
-                dBA (human hearing)
+                {t('dBA (human hearing)')}
               </label>
             )}
           </Field>
@@ -1252,22 +1255,22 @@ function ConditionFields({
       return (
         <>
           {port}
-          <Field label="Until" icon="eye">
+          <Field label={mark('Until')} icon="eye">
             <Select
-              label="Compare"
+              label={mark('Compare')}
               value={c.compare}
               options={COMPARE}
               onChange={(compare) => onChange({ ...c, compare })}
             />
             <NumberInput
-              label="Distance"
+              label={mark('Distance')}
               value={c.value}
               min={0}
               max={255}
               onChange={(value) => onChange({ ...c, value })}
             />
             <Select
-              label="Unit"
+              label={mark('Unit')}
               value={c.unit}
               options={[
                 ['cm', 'cm'],
@@ -1281,7 +1284,7 @@ function ConditionFields({
     case 'rotation':
       return (
         <>
-          <Field label="Port" icon="cog">
+          <Field label={mark('Port')} icon="cog">
             <Radios
               name={`rport-${id}`}
               value={c.port}
@@ -1289,25 +1292,25 @@ function ConditionFields({
               onChange={(p) => onChange({ ...c, port: p })}
             />
           </Field>
-          <Field label="Until" icon="arrow_rotate_clockwise">
+          <Field label={mark('Until')} icon="arrow_rotate_clockwise">
             <Select
-              label="Compare"
+              label={mark('Compare')}
               value={c.compare}
               options={COMPARE}
               onChange={(compare) => onChange({ ...c, compare })}
             />
             <NumberInput
-              label="Amount"
+              label={mark('Amount')}
               value={c.value}
               step={c.unit === 'degrees' ? 1 : 0.1}
               onChange={(value) => onChange({ ...c, value })}
             />
             <Select
-              label="Unit"
+              label={mark('Unit')}
               value={c.unit}
               options={[
-                ['degrees', 'Degrees'],
-                ['rotations', 'Rotations'],
+                ['degrees', t('Degrees')],
+                ['rotations', t('Rotations')],
               ]}
               onChange={(unit) => onChange({ ...c, unit })}
             />
@@ -1317,7 +1320,7 @@ function ConditionFields({
     case 'timer':
       return (
         <>
-          <Field label="Timer" icon="stopwatch_start">
+          <Field label={mark('Timer')} icon="stopwatch_start">
             <Radios
               name={`tm-${id}`}
               value={String(c.timer ?? 1)}
@@ -1329,47 +1332,47 @@ function ConditionFields({
               onChange={(t) => onChange({ ...c, timer: Number(t) as 1 | 2 | 3 })}
             />
           </Field>
-          <Field label="Until">
+          <Field label={mark('Until')}>
             <Select
-              label="Compare"
+              label={mark('Compare')}
               value={c.compare}
               options={COMPARE}
               onChange={(compare) => onChange({ ...c, compare })}
             />
             <NumberInput
-              label="Seconds"
+              label={mark('Seconds')}
               value={c.seconds}
               min={0}
               step={0.1}
               onChange={(seconds) => onChange({ ...c, seconds })}
             />
-            seconds
+            {t('seconds')}
           </Field>
         </>
       );
     case 'button':
       return (
         <>
-          <Field label="Button" icon="joystick">
+          <Field label={mark('Button')} icon="joystick">
             <Select
-              label="Button"
+              label={mark('Button')}
               value={c.button}
               options={[
-                ['enter', 'Enter (orange)'],
-                ['left', 'Left'],
-                ['right', 'Right'],
+                ['enter', t('Enter (orange)')],
+                ['left', t('Left')],
+                ['right', t('Right')],
               ]}
               onChange={(button) => onChange({ ...c, button })}
             />
           </Field>
-          <Field label="Action">
+          <Field label={mark('Action')}>
             <Radios
               name={`btn-${id}`}
               value={c.action}
               options={[
-                ['pressed', 'Pressed'],
-                ['released', 'Released'],
-                ['bumped', 'Bumped'],
+                ['pressed', t('Pressed')],
+                ['released', t('Released')],
+                ['bumped', t('Bumped')],
               ]}
               onChange={(action) => onChange({ ...c, action })}
             />
@@ -1382,37 +1385,37 @@ function ConditionFields({
       return (
         <>
           {port}
-          <Field label="Mode" icon="color_wheel">
+          <Field label={mark('Mode')} icon="color_wheel">
             <Radios
               name={`cm-${id}`}
               value={c.mode}
               options={[
-                ['range', 'Color'],
-                ['light', 'Light level'],
+                ['range', t('Color')],
+                ['light', t('Light level')],
               ]}
               onChange={(mode) => onChange({ ...c, mode })}
             />
           </Field>
           {c.mode === 'range' ? (
-            <Field label="Until">
+            <Field label={mark('Until')}>
               <Select
-                label="Inside or outside"
+                label={mark('Inside or outside')}
                 value={c.inside ? 'inside' : 'outside'}
                 options={[
-                  ['inside', 'Inside range'],
-                  ['outside', 'Outside range'],
+                  ['inside', t('Inside range')],
+                  ['outside', t('Outside range')],
                 ]}
                 onChange={(v) => onChange({ ...c, inside: v === 'inside' })}
               />
               <Select
-                label="From color"
+                label={mark('From color')}
                 value={c.from}
                 options={COLOR_OPTIONS}
                 onChange={(from) => onChange({ ...c, from })}
               />
-              to
+              {t('to')}
               <Select
-                label="To color"
+                label={mark('To color')}
                 value={c.to}
                 options={COLOR_OPTIONS}
                 onChange={(to) => onChange({ ...c, to })}
@@ -1420,30 +1423,30 @@ function ConditionFields({
             </Field>
           ) : (
             <>
-              <Field label="Until">
+              <Field label={mark('Until')}>
                 <Select
-                  label="Compare"
+                  label={mark('Compare')}
                   value={c.compare}
                   options={COMPARE}
                   onChange={(compare) => onChange({ ...c, compare })}
                 />
                 <Slider
-                  label="Level"
+                  label={mark('Level')}
                   min={0}
                   max={100}
                   value={c.value}
                   onChange={(value) => onChange({ ...c, value })}
                 />
               </Field>
-              <Field label="Lamp">
+              <Field label={mark('Lamp')}>
                 <Select
-                  label="Lamp color"
+                  label={mark('Lamp color')}
                   value={c.lamp}
                   options={[
-                    ['red', 'Red'],
-                    ['green', 'Green'],
-                    ['blue', 'Blue'],
-                    ['none', 'None'],
+                    ['red', t('Red')],
+                    ['green', t('Green')],
+                    ['blue', t('Blue')],
+                    ['none', t('None')],
                   ]}
                   onChange={(lamp) => onChange({ ...c, lamp })}
                 />
@@ -1454,21 +1457,21 @@ function ConditionFields({
       );
     case 'variable':
       return (
-        <Field label="Until" icon="tag_red">
+        <Field label={mark('Until')} icon="tag_red">
           <Select
-            label="Variable"
+            label={mark('Variable')}
             value={c.name}
             options={variables}
             onChange={(name) => onChange({ ...c, name })}
           />
           <Select
-            label="Compare"
+            label={mark('Compare')}
             value={c.compare}
             options={[...COMPARE, ['=', '=']]}
             onChange={(compare) => onChange({ ...c, compare })}
           />
           <NumberInput
-            label="Value"
+            label={mark('Value')}
             value={c.value}
             onChange={(value) => onChange({ ...c, value })}
           />

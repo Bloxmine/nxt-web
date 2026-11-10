@@ -2,6 +2,7 @@
 import { loadValue, saveValue } from '../lib/storage';
 import { saveFile } from '../tools/convert';
 import { createProfile, readProfile, type Profile } from './profile';
+import { t } from '../lib/i18n';
 
 const KEY = 'nxt-web-studio:control-profiles';
 export const PROFILE_EXTENSION = '.nxtcontrols.json';
@@ -46,10 +47,10 @@ export async function importProfile(file: File): Promise<Profile> {
   try {
     data = JSON.parse(await file.text());
   } catch {
-    throw new Error(`${file.name} is not a controls file.`);
+    throw new Error(t('{name} is not a controls file.', { name: file.name }));
   }
   const wrapped = data && typeof data === 'object' && 'profile' in data ? data.profile : data;
   const profile = readProfile(wrapped);
-  if (!profile) throw new Error(`${file.name} is not a controls file.`);
+  if (!profile) throw new Error(t('{name} is not a controls file.', { name: file.name }));
   return { ...profile, id: `p-${Date.now().toString(36)}` };
 }

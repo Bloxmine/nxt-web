@@ -508,7 +508,7 @@ export const PALETTE: Record<string, PaletteEntry> = Object.fromEntries(
       'Receive Message',
       'advanced',
       'email_open',
-      'Reads the newest message from one of this brick’s mailboxes.',
+      'Takes the oldest waiting message from one of this brick’s mailboxes.',
       () => createBlock('receiveMessage'),
     ),
     entry(

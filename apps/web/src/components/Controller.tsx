@@ -1,4 +1,5 @@
 import { iconUrl } from '../lib/icons';
+import { t } from '../lib/i18n';
 
 interface Props {
   connected: boolean;
@@ -21,12 +22,12 @@ export function Controller({
   onConnect,
 }: Props) {
   return (
-    <div className="controller" role="group" aria-label="Brick controller">
+    <div className="controller" role="group" aria-label={t('Brick controller')}>
       <button
         type="button"
         className="ctl-btn"
-        title="NXT window"
-        aria-label="NXT window"
+        title={t('NXT window')}
+        aria-label={t('NXT window')}
         onClick={onNxtWindow}
       >
         <img src={iconUrl('monitor_window')} alt="" />
@@ -34,8 +35,8 @@ export function Controller({
       <button
         type="button"
         className="ctl-btn run"
-        title="Download and run"
-        aria-label="Download and run"
+        title={t('Download and run')}
+        aria-label={t('Download and run')}
         onClick={onRun}
       >
         <svg width="26" height="28" viewBox="0 0 26 28" aria-hidden="true">
@@ -50,8 +51,8 @@ export function Controller({
       <button
         type="button"
         className="ctl-btn"
-        title="Download"
-        aria-label="Download"
+        title={t('Download')}
+        aria-label={t('Download')}
         onClick={onDownload}
       >
         <img src={iconUrl('download')} alt="" />
@@ -59,8 +60,8 @@ export function Controller({
       <button
         type="button"
         className="ctl-btn"
-        title={connected ? 'Connected' : 'Connect to brick'}
-        aria-label="Connect to brick"
+        title={connected ? t('Connected') : t('Connect to brick')}
+        aria-label={t('Connect to brick')}
         onClick={onConnect}
       >
         <img src={iconUrl(connected ? 'connect' : 'disconnect')} alt="" />
@@ -68,8 +69,8 @@ export function Controller({
       <button
         type="button"
         className="ctl-btn"
-        title="Stop"
-        aria-label="Stop"
+        title={t('Stop')}
+        aria-label={t('Stop')}
         disabled={!connected}
         onClick={onStop}
         style={{ gridColumn: 3, gridRow: 2 }}
@@ -78,12 +79,12 @@ export function Controller({
       </button>
       <button
         type="button"
-        title="Run in the simulator (F5)"
-        aria-label="Run in the simulator"
+        title={t('Run in the simulator (F5)')}
+        aria-label={t('Run in the simulator')}
         onClick={onSimulate}
         className="ctl-btn sim"
       >
-        <img src={iconUrl('car')} alt="" /> Simulate
+        <img src={iconUrl('car')} alt="" /> {t('Simulate')}
       </button>
     </div>
   );

@@ -2,6 +2,7 @@ import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Dialog } from '../components/Dialog';
 import { iconUrl } from '../lib/icons';
 import { chapterOf, GUIDE, GUIDE_ACTIONS, searchGuide, type GuideAction } from './content';
+import { t } from '../lib/i18n';
 
 const KEY = 'nxt-web-studio:guide-chapter';
 
@@ -167,20 +168,20 @@ export function GuideDialog({
   };
 
   return (
-    <Dialog title="User guide" icon="help" width={940} onClose={onClose}>
+    <Dialog title={t('User guide')} icon="help" width={940} onClose={onClose}>
       <div className="guide">
-        <nav className="guide-nav" aria-label="Chapters">
+        <nav className="guide-nav" aria-label={t('Chapters')}>
           <input
             type="search"
             className="guide-search"
-            placeholder="Search the guide"
-            aria-label="Search the guide"
+            placeholder={t('Search the guide')}
+            aria-label={t('Search the guide')}
             value={query}
             onChange={(e) => setQuery(e.target.value)}
           />
           {query.trim() ? (
             <ul className="guide-hits">
-              {hits.length === 0 && <li className="guide-empty">Nothing found.</li>}
+              {hits.length === 0 && <li className="guide-empty">{t('Nothing found.')}</li>}
               {hits.map(({ chapter: c, section: s }) => (
                 <li key={s.id}>
                   <button type="button" onClick={() => show(s.id, c.id)}>

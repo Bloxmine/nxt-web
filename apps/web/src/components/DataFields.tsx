@@ -1,5 +1,6 @@
 import type { Block } from '@nxt/blocks';
 import { Field, NumberInput, Radios, Select } from './fields';
+import { mark, t } from '../lib/i18n';
 
 type DataBlock = Extract<
   Block,
@@ -7,8 +8,8 @@ type DataBlock = Extract<
 >;
 
 const TRUE_FALSE = [
-  ['true', 'True'],
-  ['false', 'False'],
+  ['true', mark('True')],
+  ['false', mark('False')],
 ] as const;
 
 /** Settings for the Data and Advanced blocks. Wired inputs override these. */
@@ -26,27 +27,27 @@ export function DataFields({
     case 'compare':
       return (
         <>
-          <Field label="Operation" icon={b.kind === 'math' ? 'calculator' : 'arrow_divide'}>
+          <Field label={mark('Operation')} icon={b.kind === 'math' ? 'calculator' : 'arrow_divide'}>
             {b.kind === 'math' ? (
               <Select
-                label="Operation"
+                label={mark('Operation')}
                 value={b.op}
                 options={[
-                  ['+', 'Addition'],
-                  ['-', 'Subtraction'],
-                  ['*', 'Multiplication'],
-                  ['/', 'Division'],
+                  ['+', t('Addition')],
+                  ['-', t('Subtraction')],
+                  ['*', t('Multiplication')],
+                  ['/', t('Division')],
                 ]}
                 onChange={(op) => set({ op })}
               />
             ) : (
               <Select
-                label="Operation"
+                label={mark('Operation')}
                 value={b.op}
                 options={[
-                  ['<', 'Less than'],
-                  ['>', 'Greater than'],
-                  ['=', 'Equals'],
+                  ['<', t('Less than')],
+                  ['>', t('Greater than')],
+                  ['=', t('Equals')],
                 ]}
                 onChange={(op) => set({ op })}
               />
@@ -63,15 +64,15 @@ export function DataFields({
     case 'logic':
       return (
         <>
-          <Field label="Operation" icon="arrow_join">
+          <Field label={mark('Operation')} icon="arrow_join">
             <Select
-              label="Operation"
+              label={mark('Operation')}
               value={b.op}
               options={[
-                ['and', 'And'],
-                ['or', 'Or'],
-                ['xor', 'Xor'],
-                ['not', 'Not'],
+                ['and', t('And')],
+                ['or', t('Or')],
+                ['xor', t('Xor')],
+                ['not', t('Not')],
               ]}
               onChange={(op) => set({ op })}
             />
@@ -99,39 +100,47 @@ export function DataFields({
     case 'range':
       return (
         <>
-          <Field label="Operation" icon="ruler">
+          <Field label={mark('Operation')} icon="ruler">
             <Radios
               name={`range-${b.id}`}
               value={b.inside ? 'inside' : 'outside'}
               options={[
-                ['inside', 'Inside range'],
-                ['outside', 'Outside range'],
+                ['inside', t('Inside range')],
+                ['outside', t('Outside range')],
               ]}
               onChange={(x) => set({ inside: x === 'inside' })}
             />
           </Field>
-          <Field label="Range">
-            <NumberInput label="Low" value={b.low} onChange={(low) => set({ low })} />
-            to
-            <NumberInput label="High" value={b.high} onChange={(high) => set({ high })} />
+          <Field label={mark('Range')}>
+            <NumberInput label={mark('Low')} value={b.low} onChange={(low) => set({ low })} />
+            {t('to')}
+            <NumberInput label={mark('High')} value={b.high} onChange={(high) => set({ high })} />
           </Field>
-          <Field label="Test value">
-            <NumberInput label="Test value" value={b.value} onChange={(value) => set({ value })} />
+          <Field label={mark('Test value')}>
+            <NumberInput
+              label={mark('Test value')}
+              value={b.value}
+              onChange={(value) => set({ value })}
+            />
           </Field>
         </>
       );
     case 'random':
       return (
-        <Field label="Range" icon="dice">
-          <NumberInput label="Minimum" value={b.min} onChange={(min) => set({ min })} />
-          to
-          <NumberInput label="Maximum" value={b.max} onChange={(max) => set({ max })} />
+        <Field label={mark('Range')} icon="dice">
+          <NumberInput label={mark('Minimum')} value={b.min} onChange={(min) => set({ min })} />
+          {t('to')}
+          <NumberInput label={mark('Maximum')} value={b.max} onChange={(max) => set({ max })} />
         </Field>
       );
     case 'numberToText':
       return (
-        <Field label="Number" icon="textfield">
-          <NumberInput label="Number" value={b.value} onChange={(value) => set({ value })} />
+        <Field label={mark('Number')} icon="textfield">
+          <NumberInput
+            label={mark('Number')}
+            value={b.value}
+            onChange={(value) => set({ value })}
+          />
         </Field>
       );
     case 'text':
@@ -141,7 +150,7 @@ export function DataFields({
             <Field key={k} label={k.toUpperCase()} icon={k === 'a' ? 'font' : undefined}>
               <input
                 className="text-input"
-                aria-label={`Text ${k.toUpperCase()}`}
+                aria-label={t('Text {v1}', { v1: k.toUpperCase() })}
                 value={b[k]}
                 onChange={(e) => set({ [k]: e.target.value })}
               />

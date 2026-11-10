@@ -3,6 +3,7 @@ import { useBrick } from '../brick/BrickContext';
 import { listMedia, MEDIA_CHANGED, rememberMedia } from '../lib/media';
 import { drawLcd } from '../sim/draw';
 import { fromRic, place } from '../tools/picture';
+import { t } from '../lib/i18n';
 
 type State =
   | { kind: 'loading' }
@@ -70,16 +71,21 @@ export function PicturePreview({ name, x, y }: { name: string; x: number; y: num
 
   return (
     <figure className="config-preview">
-      <canvas ref={canvas} width={200} height={128} aria-label={`Preview of ${file}`} />
+      <canvas
+        ref={canvas}
+        width={200}
+        height={128}
+        aria-label={t('Preview of {file}', { file: file })}
+      />
       <figcaption>
         {state.kind === 'loading'
-          ? 'Loading…'
+          ? t('Loading…')
           : state.kind === 'missing'
             ? client
-              ? `${file} is not on the brick or in this browser`
-              : `${file}: not made in this browser; connect the brick to see it`
+              ? t('{file} is not on the brick or in this browser', { file: file })
+              : t('{file}: not made in this browser; connect the brick to see it', { file: file })
             : state.from === 'brick'
-              ? `${file} (from the brick)`
+              ? t('{file} (from the brick)', { file: file })
               : file}
       </figcaption>
     </figure>

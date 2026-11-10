@@ -1,9 +1,10 @@
-import { checkProgram, findBlock, labelOf, updateBlock } from '@nxt/blocks';
+import { checkProgram, findBlock, updateBlock } from '@nxt/blocks';
 import { useMemo, useState } from 'react';
 import { Dialog } from '../components/Dialog';
 import { useEditor } from '../editor/EditorContext';
 import { iconUrl } from '../lib/icons';
 import { degreesForDistance, degreesForTurn, loadRobot, WHEEL_PRESETS } from '../lib/robot';
+import { blockName, mark, t, translateMessage, tx } from '../lib/i18n';
 
 /** One entry in the command palette. */
 export interface Command {
@@ -30,13 +31,18 @@ export function CommandPalette({ commands, onClose }: { commands: Command[]; onC
     c.run();
   };
   return (
-    <Dialog title="Command palette" icon="application_xp_terminal" width={520} onClose={onClose}>
+    <Dialog
+      title={t('Command palette')}
+      icon="application_xp_terminal"
+      width={520}
+      onClose={onClose}
+    >
       <input
         className="text-input"
         style={{ width: '100%' }}
         autoFocus
-        aria-label="Type a command"
-        placeholder="Type a command, block, example or tutorial…"
+        aria-label={t('Type a command')}
+        placeholder={t('Type a command, block, example or tutorial…')}
         value={query}
         onChange={(e) => {
           setQuery(e.target.value);
@@ -50,7 +56,7 @@ export function CommandPalette({ commands, onClose }: { commands: Command[]; onC
           e.preventDefault();
         }}
       />
-      <ul className="pick-list" role="listbox" aria-label="Commands">
+      <ul className="pick-list" role="listbox" aria-label={t('Commands')}>
         {hits.map((c, i) => (
           <li
             key={`${c.section}:${c.label}`}
@@ -66,7 +72,7 @@ export function CommandPalette({ commands, onClose }: { commands: Command[]; onC
             {c.shortcut && <kbd>{c.shortcut}</kbd>}
           </li>
         ))}
-        {hits.length === 0 && <li className="empty">No matching command.</li>}
+        {hits.length === 0 && <li className="empty">{t('No matching command.')}</li>}
       </ul>
     </Dialog>
   );
@@ -90,26 +96,45 @@ export function CheckerDialog({ onClose }: { onClose(): void }) {
     onClose();
   };
   const rows = [
-    ...errors.map((i) => ({ icon: 'exclamation', id: i.blockId, message: i.message })),
-    ...warnings.map((i) => ({ icon: 'error', id: i.blockId, message: i.message })),
-    ...tips.map((t) => ({ icon: 'lightbulb', id: t.blockId, message: t.message })),
+    ...errors.map((i) => ({
+      icon: 'exclamation',
+      id: i.blockId,
+      message: translateMessage(i.message),
+    })),
+    ...warnings.map((i) => ({
+      icon: 'error',
+      id: i.blockId,
+      message: translateMessage(i.message),
+    })),
+    ...tips.map((tip) => ({
+      icon: 'lightbulb',
+      id: tip.blockId,
+      message: translateMessage(tip.message),
+    })),
   ];
   return (
-    <Dialog title="Check program" icon="tick" width={520} onClose={onClose}>
+    <Dialog title={t('Check program')} icon="tick" width={520} onClose={onClose}>
       <p style={{ marginTop: 0 }}>
         {rows.length === 0
-          ? 'Nothing to report: the program looks fine.'
-          : `${errors.length} problem${errors.length === 1 ? '' : 's'} to fix, ${warnings.length} warning${warnings.length === 1 ? '' : 's'}, ${tips.length} tip${tips.length === 1 ? '' : 's'}. Click one to go to its block.`}
+          ? t('Nothing to report: the program looks fine.')
+          : t(
+              'Problems to fix: {errors}. Warnings: {warnings}. Tips: {tips}. Click one to go to its block.',
+              {
+                errors: errors.length,
+                warnings: warnings.length,
+                tips: tips.length,
+              },
+            )}
       </p>
       {rows.length > 0 && (
-        <ul className="pick-list" aria-label="Findings">
+        <ul className="pick-list" aria-label={t('Findings')}>
           {rows.map((r, i) => {
             const block = r.id ? findBlock(state.program, r.id)?.block : undefined;
             return (
               <li key={i} onClick={() => select(r.id)}>
                 <img src={iconUrl(r.icon)} alt="" />
                 <span style={{ whiteSpace: 'normal', color: 'inherit', fontSize: 12 }}>
-                  {block && <strong>{labelOf(block)}: </strong>}
+                  {block && <strong>{blockName(block)}: </strong>}
                   {r.message}
                 </span>
               </li>
@@ -157,60 +182,72 @@ export function CalculatorDialog({
       className="num-input"
       type="number"
       step={step}
-      aria-label={label}
+      aria-label={t(label)}
       value={v}
       onChange={(e) => !Number.isNaN(e.target.valueAsNumber) && set(e.target.valueAsNumber)}
     />
   );
   return (
-    <Dialog title="Distance and turn calculator" icon="calculator" width={460} onClose={onClose}>
+    <Dialog
+      title={t('Distance and turn calculator')}
+      icon="calculator"
+      width={460}
+      onClose={onClose}
+    >
       <fieldset className="groupbox">
-        <legend>Robot</legend>
+        <legend>{t('Robot')}</legend>
         <div className="log-setup">
           <label>
-            Wheel{' '}
+            {t('Wheel')}{' '}
             <select
               value={wheel}
               onChange={(e) => setWheel(Number(e.target.value))}
-              aria-label="Wheel"
+              aria-label={t('Wheel')}
             >
               {WHEEL_PRESETS.map(([name, d]) => (
                 <option key={name} value={d}>
-                  {name}
+                  {t(name)}
                 </option>
               ))}
               {!WHEEL_PRESETS.some(([, d]) => d === wheel) && (
-                <option value={wheel}>{wheel} cm</option>
+                <option value={wheel}>
+                  {wheel} {t('cm')}
+                </option>
               )}
             </select>
           </label>
-          <label>Track {num(track, setTrack, 'Track width in cm', 0.5)} cm</label>
+          <label>
+            {t('Track')} {num(track, setTrack, mark('Track width in cm'), 0.5)} {t('cm')}
+          </label>
           <button type="button" className="btn" style={{ minWidth: 0 }} onClick={onRobotSetup}>
-            Robot setup…
+            {t('Robot setup…')}
           </button>
         </div>
       </fieldset>
       <fieldset className="groupbox">
-        <legend>Drive straight</legend>
+        <legend>{t('Drive straight')}</legend>
         <div className="log-setup">
-          {num(distance, setDistance, 'Distance in cm')} cm =<strong>{straight}°</strong>(
-          {(straight / 360).toFixed(2)} rotations)
+          {tx('{distance} cm = {degrees} ({rotations} rotations)', {
+            distance: num(distance, setDistance, mark('Distance in cm')),
+            degrees: <strong>{straight}°</strong>,
+            rotations: (straight / 360).toFixed(2),
+          })}
           <button type="button" className="btn" disabled={!move} onClick={() => apply(straight, 0)}>
-            Use in Move
+            {t('Use in Move')}
           </button>
         </div>
       </fieldset>
       <fieldset className="groupbox">
-        <legend>Turn</legend>
+        <legend>{t('Turn')}</legend>
         <div className="log-setup">
-          {num(angle, setAngle, 'Turn angle in degrees')}° as a
+          {tx('{angle}° as a', { angle: num(angle, setAngle, mark('Turn angle in degrees')) })}
           <select
             value={kind}
             onChange={(e) => setKind(e.target.value as 'spin' | 'pivot')}
-            aria-label="Kind of turn"
+            aria-label={t('Kind of turn')}
           >
-            <option value="spin">spin (steering 100)</option>
-            <option value="pivot">pivot (steering 50)</option>
+            <option value="spin">{t('spin (steering 100)')}</option>
+            <option value="pivot">{t('pivot (steering 50)')}</option>
           </select>
           =<strong>{turn}°</strong>
           <button
@@ -219,19 +256,19 @@ export function CalculatorDialog({
             disabled={!move}
             onClick={() => apply(turn, (angle < 0 ? -1 : 1) * (kind === 'spin' ? 100 : 50))}
           >
-            Use in Move
+            {t('Use in Move')}
           </button>
         </div>
       </fieldset>
       <p className="sim-muted">
         {move
-          ? 'Use in Move sets the selected Move block’s steering and degrees.'
-          : 'Select a Move block to use these numbers in it.'}{' '}
-        Real robots slip a little: try it and adjust.
+          ? t('Use in Move sets the selected Move block’s steering and degrees.')
+          : t('Select a Move block to use these numbers in it.')}{' '}
+        {t('Real robots slip a little: try it and adjust.')}
       </p>
       <p className="sim-muted">
         <img src={iconUrl('information')} alt="" style={{ width: 12, verticalAlign: -2 }} />{' '}
-        Negative angles turn the other way.
+        {t('Negative angles turn the other way.')}
       </p>
     </Dialog>
   );

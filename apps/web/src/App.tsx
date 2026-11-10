@@ -81,6 +81,16 @@ import { GUIDE, type GuideAction } from './guide/content';
 import { PictureEditor } from './tools/PictureEditor';
 import { SoundRecorder } from './tools/SoundRecorder';
 import { SimulatorWindow } from './sim/SimulatorWindow';
+import {
+  LANGUAGES,
+  languageChoice,
+  mark,
+  setLanguage,
+  t,
+  translateMessage,
+  tx,
+  useLanguage,
+} from './lib/i18n';
 
 const support = checkBrowserSupport(navigator);
 const AUTOSAVE_KEY = 'autosave';
@@ -176,6 +186,8 @@ function isProgram(value: unknown): value is Program {
 }
 
 function Studio() {
+  // Re-renders the whole interface when the language changes.
+  const language = useLanguage();
   const [state, dispatch] = useReducer(editorReducer, undefined, () => initialState());
   const { issues, issuesByBlock } = useIssues(state);
   const brick = useBrick();
@@ -207,7 +219,9 @@ function Studio() {
   const selectionKey = selectedIds(state).join(',');
   useEffect(() => {
     if (!state.selected) return;
-    const extra = state.extra.length ? ` (and ${state.extra.length} more selected)` : '';
+    const extra = state.extra.length
+      ? ' ' + t('(and {count} more selected)', { count: state.extra.length })
+      : '';
     setAnnouncement(describeBlock(state.program, state.selected) + extra);
     // Only when the selection changes, not on every edit.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -228,7 +242,7 @@ function Studio() {
       try {
         shared = await readShared(window.location.hash);
       } catch {
-        setAnnouncement('The share link is damaged, so it could not be opened.');
+        setAnnouncement(t('The share link is damaged, so it could not be opened.'));
       }
       const open = isTabList(tabs)
         ? tabs.map((t) => ({ ...t, program: normalizeProgram(t.program) }))
@@ -291,7 +305,7 @@ function Studio() {
   }, [state.program, state.dirty]);
   useEffect(() => {
     const id = setInterval(() => {
-      if (dirtyRef.current) void saveVersion(programRef.current, 'Kept automatically');
+      if (dirtyRef.current) void saveVersion(programRef.current, mark('Kept automatically'));
     }, 5 * 60_000);
     return () => clearInterval(id);
   }, []);
@@ -316,17 +330,23 @@ function Studio() {
     });
     if (!result.imported) return;
     message(
-      'Program imported',
+      t('Program imported'),
       result.warnings.length ? 'error' : 'tick',
       <>
         <p style={{ marginTop: 0 }}>
-          <strong>{result.program.name}</strong> was opened from an NXT-G program (
-          {result.files ? 'Pack and Go, .rbtx' : '.rbt'}). Saving creates a new project file; the
-          original is not changed.
+          {result.files
+            ? tx(
+                '{name} was opened from an NXT-G program (Pack and Go, .rbtx). Saving creates a new project file; the original is not changed.',
+                { name: <strong>{result.program.name}</strong> },
+              )
+            : tx(
+                '{name} was opened from an NXT-G program (.rbt). Saving creates a new project file; the original is not changed.',
+                { name: <strong>{result.program.name}</strong> },
+              )}
         </p>
         {result.files && result.files.length > 0 && (
           <>
-            <p>It came with these files, which the program plays or shows from the brick:</p>
+            <p>{t('It came with these files, which the program plays or shows from the brick:')}</p>
             <ul style={{ paddingLeft: 18 }}>
               {result.files.map((f) => (
                 <li key={f.name}>
@@ -337,7 +357,7 @@ function Studio() {
                     style={{ minWidth: 0 }}
                     onClick={() => saveFile(f.name, f.bytes)}
                   >
-                    Save
+                    {t('Save')}
                   </button>
                 </li>
               ))}
@@ -353,17 +373,17 @@ function Studio() {
                   })().catch((e: unknown) => window.alert(String(e)))
                 }
               >
-                <img src={iconUrl('page_white_put')} alt="" /> Upload them to the brick
+                <img src={iconUrl('page_white_put')} alt="" /> {t('Upload them to the brick')}
               </button>
             )}
           </>
         )}
         {result.warnings.length > 0 && (
           <>
-            <p>Some parts could not be carried over exactly:</p>
+            <p>{t('Some parts could not be carried over exactly:')}</p>
             <ul style={{ paddingLeft: 18 }}>
               {result.warnings.map((w, i) => (
-                <li key={i}>{w}</li>
+                <li key={i}>{translateMessage(w)}</li>
               ))}
             </ul>
           </>
@@ -380,16 +400,16 @@ function Studio() {
         if (!result) return;
         showOpened(result);
       } catch (e) {
-        message('Could not open', 'exclamation', e instanceof Error ? e.message : String(e));
+        message(t('Could not open'), 'exclamation', e instanceof Error ? e.message : String(e));
       }
     },
     save: async (saveAs = false) => {
       try {
         fileHandle.current = await saveProjectFile(state.program, fileHandle.current, saveAs);
         dispatch({ type: 'saved' });
-        void saveVersion(state.program, 'Saved to a file');
+        void saveVersion(state.program, mark('Saved to a file'));
       } catch (e) {
-        message('Could not save', 'exclamation', e instanceof Error ? e.message : String(e));
+        message(t('Could not save'), 'exclamation', e instanceof Error ? e.message : String(e));
       }
     },
     loadExample: (key: string, simulate = false) => {
@@ -435,11 +455,19 @@ function Studio() {
         }
       }
       if (moves.size > 0) {
-        changes.push(`moved ${moves.size} ${moves.size === 1 ? 'note' : 'notes'} off the blocks`);
+        changes.push(
+          moves.size === 1
+            ? 'moved 1 note off the blocks'
+            : `moved ${moves.size} notes off the blocks`,
+        );
       }
       if (changes.length === 0) {
-        setAnnouncement('Nothing to tidy up.');
-        message('Tidy up', 'tick', <p style={{ marginTop: 0 }}>The program is already tidy.</p>);
+        setAnnouncement(t('Nothing to tidy up.'));
+        message(
+          t('Tidy up'),
+          'tick',
+          <p style={{ marginTop: 0 }}>{t('The program is already tidy.')}</p>,
+        );
         return;
       }
       dispatch({
@@ -449,19 +477,19 @@ function Studio() {
           comments: (program.comments ?? []).map((c) => ({ ...c, ...moves.get(c.id) })),
         }),
       });
-      const text = changes.join('; ');
-      setAnnouncement(`Tidied up: ${text}.`);
+      const text = changes.map(translateMessage).join('; ');
+      setAnnouncement(t('Tidied up: {text}.', { text: text }));
       message(
-        'Tidy up',
+        t('Tidy up'),
         'tick',
         <>
-          <p style={{ marginTop: 0 }}>Tidied up:</p>
+          <p style={{ marginTop: 0 }}>{t('Tidied up:')}</p>
           <ul style={{ paddingLeft: 18 }}>
             {changes.map((c) => (
-              <li key={c}>{c}</li>
+              <li key={c}>{translateMessage(c)}</li>
             ))}
           </ul>
-          <p className="sim-muted">Edit → Undo puts everything back.</p>
+          <p className="sim-muted">{t('Edit → Undo puts everything back.')}</p>
         </>,
       );
     },
@@ -470,10 +498,10 @@ function Studio() {
       const content = document.querySelector<HTMLElement>('.canvas-content');
       if (!content) {
         message(
-          'Export as picture',
+          t('Export as picture'),
           'information',
           <p style={{ marginTop: 0 }}>
-            Switch to the classic blocks (View menu) to export a picture.
+            {t('Switch to the classic blocks (View menu) to export a picture.')}
           </p>,
         );
         return;
@@ -497,7 +525,7 @@ function Studio() {
           saveFile(`${base}.png`, new Uint8Array(await png.arrayBuffer()), 'image/png');
         }
       } catch (e) {
-        message('Export as picture', 'exclamation', <p style={{ marginTop: 0 }}>{String(e)}</p>);
+        message(t('Export as picture'), 'exclamation', <p style={{ marginTop: 0 }}>{String(e)}</p>);
       }
     },
     /** Opens a program made by a tool (such as the GIF animator) as a new program. */
@@ -506,7 +534,7 @@ function Studio() {
       setModal(null);
     },
     renameProgram: () => {
-      const name = window.prompt('Program name:', state.program.name);
+      const name = window.prompt(t('Program name:'), state.program.name);
       if (name?.trim())
         dispatch({ type: 'edit', update: (p) => ({ ...p, name: name.trim().slice(0, 15) }) });
     },
@@ -523,13 +551,13 @@ function Studio() {
       const found = state.selected ? findBlock(state.program, state.selected) : null;
       if (!found) {
         message(
-          'Make a new My Block',
+          t('Make a new My Block'),
           'bricks',
-          'Select the block you want to turn into a My Block first.',
+          t('Select the block you want to turn into a My Block first.'),
         );
         return;
       }
-      const name = window.prompt('Name for the new My Block:', 'My Block');
+      const name = window.prompt(t('Name for the new My Block:'), t('My Block'));
       if (!name?.trim()) return;
       const id = newId('m');
       const call: Block = { ...createBlock('myBlock'), ref: id } as Block;
@@ -556,16 +584,19 @@ function Studio() {
         if (first) dispatch({ type: 'openTab', tab: tabOf(first.ref.root) });
         dispatch({ type: 'select', id: errors[0]!.blockId });
         message(
-          'Cannot download',
+          t('Cannot download'),
           'exclamation',
           <>
             <p style={{ marginTop: 0 }}>
-              The program has {errors.length} problem{errors.length === 1 ? '' : 's'}. Blocks with a
-              red mark need fixing:
+              {errors.length === 1
+                ? t('The program has 1 problem. Blocks with a red mark need fixing:')
+                : t('The program has {count} problems. Blocks with a red mark need fixing:', {
+                    count: errors.length,
+                  })}
             </p>
             <ul style={{ paddingLeft: 18 }}>
               {errors.slice(0, 5).map((e, i) => (
-                <li key={i}>{e.message}</li>
+                <li key={i}>{translateMessage(e.message)}</li>
               ))}
             </ul>
           </>,
@@ -585,7 +616,7 @@ function Studio() {
         }
       } catch (error) {
         message(
-          'Cannot download',
+          t('Cannot download'),
           'exclamation',
           <p style={{ marginTop: 0 }}>
             {error instanceof CompileError ? error.message : String(error)}
@@ -596,12 +627,14 @@ function Studio() {
       const fileName = rxeFileName(state.program.name);
       if (!connected) {
         message(
-          'No brick connected',
+          t('No brick connected'),
           'disconnect',
           <>
             <p style={{ marginTop: 0 }}>
-              <strong>{fileName}</strong> is ready ({bytes.length} bytes). Connect your brick to
-              download it, save the file to copy it over another way, or try it in the simulator.
+              {tx(
+                '{name} is ready ({bytes} bytes). Connect your brick to download it, save the file to copy it over another way, or try it in the simulator.',
+                { name: <strong>{fileName}</strong>, bytes: bytes.length },
+              )}
             </p>
             <p style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
               <button
@@ -613,10 +646,10 @@ function Studio() {
                   void brick.connectUsb();
                 }}
               >
-                <img src={iconUrl('connect')} alt="" /> Connect via USB
+                <img src={iconUrl('connect')} alt="" /> {t('Connect via USB')}
               </button>
               <button type="button" className="btn" onClick={() => saveBytes(fileName, bytes)}>
-                <img src={iconUrl('diskette')} alt="" /> Save {fileName}
+                <img src={iconUrl('diskette')} alt="" /> {t('Save')} {fileName}
               </button>
               <button
                 type="button"
@@ -626,7 +659,7 @@ function Studio() {
                   actionsRef.current.simulate();
                 }}
               >
-                <img src={iconUrl('car')} alt="" /> Simulate
+                <img src={iconUrl('car')} alt="" /> {t('Simulate')}
               </button>
             </p>
           </>,
@@ -635,11 +668,11 @@ function Studio() {
       }
       const progress = (sent: number) =>
         message(
-          run ? 'Download and run' : 'Download',
+          run ? t('Download and run') : t('Download'),
           'download',
           <>
             <p style={{ marginTop: 0 }}>
-              Sending <strong>{fileName}</strong> to the brick…
+              {tx('Sending {name} to the brick…', { name: <strong>{fileName}</strong> })}
             </p>
             <progress max={bytes.length} value={sent} style={{ width: '100%' }} />
           </>,
@@ -656,25 +689,46 @@ function Studio() {
           .then((result) => {
             if (!result.ok) return setModal(null);
             message(
-              run ? 'Download and run' : 'Download',
+              run ? t('Download and run') : t('Download'),
               result.missing.length > 0 ? 'error' : 'tick',
               <>
                 <p style={{ marginTop: 0 }}>
-                  <strong>{fileName}</strong> ({bytes.length} bytes) is on the brick
-                  {run ? ' and running.' : '. Find it under My Files › Software files.'}
+                  {run
+                    ? tx('{name} ({bytes} bytes) is on the brick and running.', {
+                        name: <strong>{fileName}</strong>,
+                        bytes: bytes.length,
+                      })
+                    : tx(
+                        '{name} ({bytes} bytes) is on the brick. Find it under My Files › Software files.',
+                        { name: <strong>{fileName}</strong>, bytes: bytes.length },
+                      )}
                 </p>
                 {result.sent.length > 0 && (
                   <p>
-                    Also sent {result.sent.length === 1 ? 'the file' : 'the files'} it uses:{' '}
-                    {result.sent.join(', ')}.
+                    {result.sent.length === 1
+                      ? t('Also sent the file it uses: {files}.', { files: result.sent.join(', ') })
+                      : t('Also sent the files it uses: {files}.', {
+                          files: result.sent.join(', '),
+                        })}
                   </p>
                 )}
                 {result.missing.length > 0 && (
                   <p>
-                    <strong>Not on the brick:</strong> {result.missing.join(', ')}. Blocks that show
-                    or play {result.missing.length === 1 ? 'it' : 'them'} will do nothing. Make or
-                    upload {result.missing.length === 1 ? 'it' : 'them'} first (Tools → Picture
-                    editor, Sound recorder, or Files on the brick).
+                    {result.missing.length === 1
+                      ? tx(
+                          '{label} {files}. Blocks that show or play it will do nothing. Make or upload it first (Tools → Picture editor, Sound recorder, or Files on the brick).',
+                          {
+                            label: <strong>{t('Not on the brick:')}</strong>,
+                            files: result.missing.join(', '),
+                          },
+                        )
+                      : tx(
+                          '{label} {files}. Blocks that show or play them will do nothing. Make or upload them first (Tools → Picture editor, Sound recorder, or Files on the brick).',
+                          {
+                            label: <strong>{t('Not on the brick:')}</strong>,
+                            files: result.missing.join(', '),
+                          },
+                        )}
                   </p>
                 )}
               </>,
@@ -687,20 +741,21 @@ function Studio() {
         .then((mv) => {
           if (mv >= LOW_BATTERY_MV) return send();
           message(
-            'The battery is low',
+            t('The battery is low'),
             'battery_low',
             <>
               <p style={{ marginTop: 0 }}>
-                The brick&apos;s battery is at <strong>{formatBattery(mv)}</strong>. Motors will be
-                weaker than usual and sensors less reliable, so the program may not behave as
-                expected. Put in fresh batteries or charge the pack when you can.
+                {tx(
+                  "The brick's battery is at {level}. Motors will be weaker than usual and sensors less reliable, so the program may not behave as expected. Put in fresh batteries or charge the pack when you can.",
+                  { level: <strong>{formatBattery(mv)}</strong> },
+                )}
               </p>
               <p style={{ display: 'flex', gap: 6 }}>
                 <button type="button" className="btn primary" onClick={send}>
-                  Download anyway
+                  {t('Download anyway')}
                 </button>
                 <button type="button" className="btn" onClick={() => setModal(null)}>
-                  Cancel
+                  {t('Cancel')}
                 </button>
               </p>
             </>,
@@ -715,21 +770,29 @@ function Studio() {
     saveSnippet: () => {
       const clip = cmds.selectionClip();
       if (!clip) {
-        message('Save as snippet', 'information', 'Select the blocks you want to keep first.');
+        message(
+          t('Save as snippet'),
+          'information',
+          t('Select the blocks you want to keep first.'),
+        );
         return;
       }
-      const name = window.prompt('Name for the snippet:', 'My snippet')?.trim();
-      if (name) void saveSnippet(name, clip).then(() => setAnnouncement(`Saved snippet ${name}`));
+      const name = window.prompt(t('Name for the snippet:'), t('My snippet'))?.trim();
+      if (name)
+        void saveSnippet(name, clip).then(() =>
+          setAnnouncement(t('Saved snippet {name}', { name: name })),
+        );
     },
     saveBackToNxtg: () => {
       const origin = rbtOrigin.current;
       if (!origin) {
         message(
-          'Save back to NXT-G',
+          t('Save back to NXT-G'),
           'information',
           <p style={{ marginTop: 0 }}>
-            This only works for programs opened from an NXT-G file (.rbt): it writes your changed
-            settings back into that file.
+            {t(
+              'This only works for programs opened from an NXT-G file (.rbt): it writes your changed settings back into that file.',
+            )}
           </p>,
         );
         return;
@@ -739,17 +802,19 @@ function Studio() {
         const notes = exportNotes(state.program, origin);
         saveFile(origin.fileName, bytes);
         message(
-          'Saved for NXT-G',
+          t('Saved for NXT-G'),
           'tick',
           <>
             <p style={{ marginTop: 0 }}>
-              <strong>{origin.fileName}</strong> was written with your changed settings. Open it in
-              NXT-G 2.x to check it.
+              {tx(
+                '{name} was written with your changed settings. Open it in NXT-G 2.x to check it.',
+                { name: <strong>{origin.fileName}</strong> },
+              )}
             </p>
             {notes.length > 0 && (
               <ul style={{ paddingLeft: 18 }}>
                 {notes.map((n, i) => (
-                  <li key={i}>{n}</li>
+                  <li key={i}>{translateMessage(n)}</li>
                 ))}
               </ul>
             )}
@@ -757,12 +822,13 @@ function Studio() {
         );
       } catch (error) {
         message(
-          'Cannot save back to NXT-G',
+          t('Cannot save back to NXT-G'),
           'exclamation',
           <>
             <p style={{ marginTop: 0 }}>
-              Only settings of the blocks you imported can be written back for now. These changes
-              cannot:
+              {t(
+                'Only settings of the blocks you imported can be written back for now. These changes cannot:',
+              )}
             </p>
             <ul style={{ paddingLeft: 18 }}>
               {(error instanceof RbtExportError ? error.problems : [String(error)]).map((p, i) => (
@@ -905,39 +971,44 @@ function Studio() {
 
   const menus: Menu[] = [
     {
-      label: 'File',
+      label: t('File'),
       items: [
-        { label: 'New', icon: 'page_white_add', onClick: actions.newProgram },
+        { label: t('New'), icon: 'page_white_add', onClick: actions.newProgram },
         {
-          label: 'Open… (.nxtproj, .rbt)',
+          label: t('Open… (.nxtproj, .rbt)'),
           icon: 'folder',
           shortcut: 'Ctrl+O',
           onClick: () => void actions.open(),
         },
-        { label: 'Save', icon: 'diskette', shortcut: 'Ctrl+S', onClick: () => void actions.save() },
-        { label: 'Save As…', shortcut: 'Ctrl+Shift+S', onClick: () => void actions.save(true) },
-        { label: 'Rename program…', onClick: actions.renameProgram },
         {
-          label: 'Save back to NXT-G (.rbt)…',
+          label: t('Save'),
+          icon: 'diskette',
+          shortcut: 'Ctrl+S',
+          onClick: () => void actions.save(),
+        },
+        { label: t('Save As…'), shortcut: 'Ctrl+Shift+S', onClick: () => void actions.save(true) },
+        { label: t('Rename program…'), onClick: actions.renameProgram },
+        {
+          label: t('Save back to NXT-G (.rbt)…'),
           icon: 'brick',
           onClick: actions.saveBackToNxtg,
         },
         { separator: true },
-        { label: 'Share link…', icon: 'transmit', onClick: () => setModal('share') },
+        { label: t('Share link…'), icon: 'transmit', onClick: () => setModal('share') },
         {
-          label: 'Export as picture (PNG)…',
+          label: t('Export as picture (PNG)…'),
           icon: 'picture',
           onClick: () => void actions.exportPicture('png'),
         },
         {
-          label: 'Export as picture (SVG)…',
+          label: t('Export as picture (SVG)…'),
           icon: 'picture',
           onClick: () => void actions.exportPicture('svg'),
         },
         { separator: true },
-        { label: 'Program library…', icon: 'folder', onClick: () => setModal('library') },
-        { label: 'Example gallery…', icon: 'star', onClick: () => setModal('gallery') },
-        { section: 'Examples' },
+        { label: t('Program library…'), icon: 'folder', onClick: () => setModal('library') },
+        { label: t('Example gallery…'), icon: 'star', onClick: () => setModal('gallery') },
+        { section: t('Examples') },
         ...EXAMPLES.slice(0, 6).map((ex) => ({
           label: ex.name,
           icon: 'brick',
@@ -946,17 +1017,17 @@ function Studio() {
       ],
     },
     {
-      label: 'Edit',
+      label: t('Edit'),
       items: [
         {
-          label: 'Undo',
+          label: t('Undo'),
           icon: 'arrow_undo',
           shortcut: 'Ctrl+Z',
           disabled: state.past.length === 0,
           onClick: () => dispatch({ type: 'undo' }),
         },
         {
-          label: 'Redo',
+          label: t('Redo'),
           icon: 'arrow_redo',
           shortcut: 'Ctrl+Y',
           disabled: state.future.length === 0,
@@ -964,74 +1035,74 @@ function Studio() {
         },
         { separator: true },
         {
-          label: 'Cut',
+          label: t('Cut'),
           icon: 'cut',
           shortcut: 'Ctrl+X',
           disabled: !state.selected,
           onClick: cmds.cut,
         },
         {
-          label: 'Copy',
+          label: t('Copy'),
           icon: 'page_copy',
           shortcut: 'Ctrl+C',
           disabled: !state.selected,
           onClick: cmds.copy,
         },
         {
-          label: 'Paste',
+          label: t('Paste'),
           icon: 'paste_plain',
           shortcut: 'Ctrl+V',
           onClick: () => void cmds.paste(),
         },
         {
-          label: 'Duplicate',
+          label: t('Duplicate'),
           shortcut: 'Ctrl+D',
           disabled: !state.selected,
           onClick: cmds.duplicate,
         },
-        { label: 'Select all', shortcut: 'Ctrl+A', onClick: cmds.selectAll },
+        { label: t('Select all'), shortcut: 'Ctrl+A', onClick: cmds.selectAll },
         {
-          label: 'Find…',
+          label: t('Find…'),
           icon: 'magnifier_zoom_in',
           shortcut: 'Ctrl+F',
           onClick: () => setModal('search'),
         },
-        { label: 'History…', icon: 'clock', onClick: () => setModal('history') },
+        { label: t('History…'), icon: 'clock', onClick: () => setModal('history') },
         {
-          label: 'Command palette…',
+          label: t('Command palette…'),
           icon: 'application_xp_terminal',
           shortcut: 'Ctrl+K',
           onClick: () => setModal('palette'),
         },
         { separator: true },
         {
-          label: 'Save selection as snippet…',
+          label: t('Save selection as snippet…'),
           icon: 'page_copy',
           disabled: !state.selected,
           onClick: actions.saveSnippet,
         },
-        { label: 'Snippets…', icon: 'paste_plain', onClick: () => setModal('snippets') },
+        { label: t('Snippets…'), icon: 'paste_plain', onClick: () => setModal('snippets') },
         { separator: true },
         {
-          label: 'Tidy up',
+          label: t('Tidy up'),
           icon: 'wand',
           onClick: actions.tidyUp,
         },
         { separator: true },
         {
-          label: 'Insert block…',
+          label: t('Insert block…'),
           icon: 'brick_add',
           shortcut: 'I',
           onClick: () => setModal('insert'),
         },
         {
-          label: 'Connect a data wire…',
+          label: t('Connect a data wire…'),
           icon: 'connect',
           shortcut: 'W',
           onClick: () => setModal('wire'),
         },
         {
-          label: 'Add comment',
+          label: t('Add comment'),
           icon: 'comment',
           onClick: () => {
             // Put the note in free space: below everything on the canvas, near the
@@ -1058,46 +1129,46 @@ function Studio() {
         },
         { separator: true },
         {
-          label: 'Delete block',
+          label: t('Delete block'),
           icon: 'delete',
           shortcut: 'Del',
           disabled: !state.selected && !state.selectedWire,
           onClick: actions.deleteSelected,
         },
         {
-          label: 'Make a new My Block…',
+          label: t('Make a new My Block…'),
           icon: 'brick_add',
           disabled: !state.selected,
           onClick: actions.makeMyBlock,
         },
-        { label: 'Define variables…', icon: 'tag_red', onClick: () => setModal('variables') },
+        { label: t('Define variables…'), icon: 'tag_red', onClick: () => setModal('variables') },
       ],
     },
     {
-      label: 'View',
+      label: t('View'),
       items: [
         {
-          label: 'Zoom in',
+          label: t('Zoom in'),
           icon: 'magnifier_zoom_in',
           shortcut: 'Ctrl++',
           onClick: () => actions.zoom(0.1),
         },
         {
-          label: 'Zoom out',
+          label: t('Zoom out'),
           icon: 'magnifier_zoom_out',
           shortcut: 'Ctrl+-',
           onClick: () => actions.zoom(-0.1),
         },
         { separator: true },
         {
-          label: 'Classic wires',
+          label: t('Classic wires'),
           icon: 'arrow_join',
           checked: state.view.classicWires,
           onClick: () =>
             dispatch({ type: 'view', view: { classicWires: !state.view.classicWires } }),
         },
         {
-          label: 'Modern blocks (Blockly)',
+          label: t('Modern blocks (Blockly)'),
           icon: 'bricks',
           checked: state.view.editor === 'modern',
           onClick: () =>
@@ -1107,44 +1178,58 @@ function Studio() {
             }),
         },
         {
-          label: 'Work Map',
+          label: t('Work Map'),
           icon: 'map',
           checked: state.view.workMap,
           onClick: () => dispatch({ type: 'view', view: { workMap: !state.view.workMap } }),
         },
         { separator: true },
-        { section: 'Theme' },
+        { section: t('Theme') },
         ...(
           [
-            ['system', 'Same as the system'],
-            ['light', 'Light'],
-            ['dark', 'Dark'],
+            ['system', t('Same as the system')],
+            ['light', t('Light')],
+            ['dark', t('Dark')],
           ] as const
         ).map(([theme, label]) => ({
           label,
           checked: state.view.theme === theme,
           onClick: () => dispatch({ type: 'view', view: { theme } }),
         })),
+        { section: t('Language') },
+        ...[
+          { code: 'system' as const, name: t('Same as the browser'), flag: '' },
+          ...LANGUAGES,
+        ].map(({ code, name, flag }) => ({
+          label: name,
+          ...(flag ? { icon: flag } : {}),
+          checked: languageChoice() === code,
+          onClick: () => setLanguage(code),
+        })),
         { separator: true },
         {
-          label: 'Program outline (text)…',
+          label: t('Program outline (text)…'),
           icon: 'page_white_text',
           onClick: () => setModal('outline'),
         },
       ],
     },
     {
-      label: 'Tools',
+      label: t('Tools'),
       items: [
-        { section: 'Brick' },
-        { label: 'NXT Window', icon: 'monitor_window', onClick: () => setModal('nxt') },
-        { label: 'Files on the brick…', icon: 'folder', onClick: () => setModal({ nxt: 'files' }) },
-        { label: 'Remote control…', icon: 'joystick', onClick: () => setModal('remote') },
-        { label: 'Health check…', icon: 'heart', onClick: () => setModal({ nxt: 'health' }) },
-        { label: 'Brick screen…', icon: 'monitor', onClick: () => setModal({ nxt: 'screen' }) },
-        { label: 'Data logging…', icon: 'chart_line', onClick: () => setModal('datalog') },
+        { section: t('Brick') },
+        { label: t('NXT Window'), icon: 'monitor_window', onClick: () => setModal('nxt') },
         {
-          label: 'Calibrate sensor…',
+          label: t('Files on the brick…'),
+          icon: 'folder',
+          onClick: () => setModal({ nxt: 'files' }),
+        },
+        { label: t('Remote control…'), icon: 'joystick', onClick: () => setModal('remote') },
+        { label: t('Health check…'), icon: 'heart', onClick: () => setModal({ nxt: 'health' }) },
+        { label: t('Brick screen…'), icon: 'monitor', onClick: () => setModal({ nxt: 'screen' }) },
+        { label: t('Data logging…'), icon: 'chart_line', onClick: () => setModal('datalog') },
+        {
+          label: t('Calibrate sensor…'),
           icon: 'color_adjustment',
           disabled: !canCalibrate(
             state.selected ? findBlock(state.program, state.selected)?.block : undefined,
@@ -1152,53 +1237,53 @@ function Studio() {
           onClick: () => setModal('calibrate'),
         },
         { separator: true },
-        { section: 'Sounds and pictures' },
-        { label: 'Sound recorder…', icon: 'microphone', onClick: () => setModal('recorder') },
-        { label: 'Picture editor…', icon: 'picture_edit', onClick: () => setModal('picture') },
-        { label: 'Animation from GIF…', icon: 'images', onClick: () => setModal('gif') },
+        { section: t('Sounds and pictures') },
+        { label: t('Sound recorder…'), icon: 'microphone', onClick: () => setModal('recorder') },
+        { label: t('Picture editor…'), icon: 'picture_edit', onClick: () => setModal('picture') },
+        { label: t('Animation from GIF…'), icon: 'images', onClick: () => setModal('gif') },
         { separator: true },
-        { section: 'Program' },
-        { label: 'Check program…', icon: 'tick', onClick: () => setModal('checker') },
+        { section: t('Program') },
+        { label: t('Check program…'), icon: 'tick', onClick: () => setModal('checker') },
         {
-          label: 'Distance and turn calculator…',
+          label: t('Distance and turn calculator…'),
           icon: 'calculator',
           onClick: () => setModal('calculator'),
         },
-        { label: 'Robot setup…', icon: 'wrench', onClick: () => setModal('robot') },
+        { label: t('Robot setup…'), icon: 'wrench', onClick: () => setModal('robot') },
         { separator: true },
-        { section: 'Connection' },
+        { section: t('Connection') },
         {
-          label: 'Connect via USB',
+          label: t('Connect via USB'),
           icon: 'connect',
           disabled: !support.usb,
           onClick: () => void brick.connectUsb(),
         },
         {
-          label: 'Connect via Bluetooth (experimental)',
+          label: t('Connect via Bluetooth (experimental)'),
           icon: 'bluetooth',
           disabled: !support.serial,
           onClick: () => void brick.connectBluetooth(),
         },
         {
-          label: 'Connect via other serial port…',
+          label: t('Connect via other serial port…'),
           icon: 'bluetooth',
           disabled: !support.serial,
           onClick: () => void brick.connectBluetooth(true),
         },
         {
-          label: 'Disconnect',
+          label: t('Disconnect'),
           icon: 'disconnect',
           disabled: !connected,
           onClick: () => void brick.disconnect(),
         },
         {
-          label: brick.recording ? 'Stop recording and save…' : 'Record USB traffic',
+          label: brick.recording ? t('Stop recording and save…') : t('Record USB traffic'),
           icon: 'transmit',
           disabled: !connected,
           onClick: () => {
             if (!brick.recording) return brick.startRecording();
             const note =
-              window.prompt('What did you do while recording? (saved in the file)', '') ?? '';
+              window.prompt(t('What did you do while recording? (saved in the file)'), '') ?? '';
             const capture = brick.stopRecording(note);
             if (capture) {
               saveFile(
@@ -1212,17 +1297,17 @@ function Studio() {
       ],
     },
     {
-      label: 'Simulator',
+      label: t('Simulator'),
       items: [
-        { label: 'Run in simulator', icon: 'car', shortcut: 'F5', onClick: actions.simulate },
+        { label: t('Run in simulator'), icon: 'car', shortcut: 'F5', onClick: actions.simulate },
         {
-          label: 'Show simulator',
+          label: t('Show simulator'),
           icon: 'map',
           onClick: () => simActions.current?.setOpen(true),
         },
-        { label: 'Challenges…', icon: 'cup_gold', onClick: () => setModal('challenges') },
+        { label: t('Challenges…'), icon: 'cup_gold', onClick: () => setModal('challenges') },
         {
-          label: 'Toggle breakpoint',
+          label: t('Toggle breakpoint'),
           icon: 'bug',
           shortcut: 'F9',
           disabled: !state.selected,
@@ -1231,17 +1316,21 @@ function Studio() {
       ],
     },
     {
-      label: 'Help',
+      label: t('Help'),
       items: [
-        { label: 'User guide…', icon: 'help', shortcut: 'F1', onClick: () => setModal('guide') },
-        { label: 'Tutorials…', icon: 'flag_green', onClick: () => setModal('tutorials') },
-        { label: 'Example gallery…', icon: 'star', onClick: () => setModal('gallery') },
-        { label: 'Keyboard shortcuts…', icon: 'keyboard', onClick: () => setModal('shortcuts') },
+        { label: t('User guide…'), icon: 'help', shortcut: 'F1', onClick: () => setModal('guide') },
+        { label: t('Tutorials…'), icon: 'flag_green', onClick: () => setModal('tutorials') },
+        { label: t('Example gallery…'), icon: 'star', onClick: () => setModal('gallery') },
+        { label: t('Keyboard shortcuts…'), icon: 'keyboard', onClick: () => setModal('shortcuts') },
         { separator: true },
-        { label: 'Linux USB setup…', icon: 'connect', onClick: () => setModal('udev') },
-        { label: `Download ${UDEV_FILE_NAME}`, icon: 'page_white_put', onClick: downloadUdevRule },
+        { label: t('Linux USB setup…'), icon: 'connect', onClick: () => setModal('udev') },
+        {
+          label: t('Download {UDEV_FILE_NAME}', { UDEV_FILE_NAME: UDEV_FILE_NAME }),
+          icon: 'page_white_put',
+          onClick: downloadUdevRule,
+        },
         { separator: true },
-        { label: 'About NXT Web Studio', icon: 'information', onClick: () => setModal('about') },
+        { label: t('About NXT Web Studio'), icon: 'information', onClick: () => setModal('about') },
       ],
     },
   ];
@@ -1264,36 +1353,36 @@ function Studio() {
       ),
     ),
     ...Object.values(PALETTE).map((p) => ({
-      label: `Insert ${p.label}`,
-      section: 'Blocks',
+      label: t('Insert {label}', { label: p.label }),
+      section: t('Blocks'),
       icon: p.icon,
       run: () => cmds.insert(p.create()),
     })),
     ...EXAMPLES.map((e) => ({
-      label: `Open example: ${e.name}`,
-      section: 'Examples',
+      label: t('Open example: {name}', { name: e.name }),
+      section: t('Examples'),
       icon: 'star',
       run: () => actions.loadExample(e.key),
     })),
     ...CHALLENGES.map((c) => ({
-      label: `Challenge: ${c.name}`,
-      section: 'Simulator',
+      label: t('Challenge: {name}', { name: c.name }),
+      section: t('Simulator'),
       icon: 'cup_gold',
       run: () => playChallenge(c.id),
     })),
     ...GUIDE.flatMap((c) =>
       c.sections.map((sec) => ({
-        label: `Guide: ${sec.title}`,
-        section: 'User guide',
+        label: t('Guide: {title}', { title: sec.title }),
+        section: t('User guide'),
         icon: 'help',
         run: () => setModal({ guide: sec.id }),
       })),
     ),
-    ...TUTORIALS.map((t) => ({
-      label: `Tutorial: ${t.title}`,
-      section: 'Tutorials',
+    ...TUTORIALS.map((tut) => ({
+      label: t('Tutorial: {title}', { title: tut.title }),
+      section: t('Tutorials'),
       icon: 'help',
-      run: () => setTutorial({ tutorial: t, step: 0 }),
+      run: () => setTutorial({ tutorial: tut, step: 0 }),
     })),
   ];
 
@@ -1355,19 +1444,19 @@ function Studio() {
                 buttons: [
                   {
                     key: 'new',
-                    label: 'New program',
+                    label: t('New program'),
                     icon: 'page_white_add',
                     onClick: actions.newProgram,
                   },
                   {
                     key: 'open',
-                    label: 'Open (Ctrl+O)',
+                    label: t('Open (Ctrl+O)'),
                     icon: 'folder',
                     onClick: () => void actions.open(),
                   },
                   {
                     key: 'save',
-                    label: 'Save (Ctrl+S)',
+                    label: t('Save (Ctrl+S)'),
                     icon: 'diskette',
                     onClick: () => void actions.save(),
                   },
@@ -1377,21 +1466,21 @@ function Studio() {
                 buttons: [
                   {
                     key: 'undo',
-                    label: 'Undo (Ctrl+Z)',
+                    label: t('Undo (Ctrl+Z)'),
                     icon: 'arrow_undo',
                     disabled: state.past.length === 0,
                     onClick: () => dispatch({ type: 'undo' }),
                   },
                   {
                     key: 'redo',
-                    label: 'Redo (Ctrl+Y)',
+                    label: t('Redo (Ctrl+Y)'),
                     icon: 'arrow_redo',
                     disabled: state.future.length === 0,
                     onClick: () => dispatch({ type: 'redo' }),
                   },
                   {
                     key: 'delete',
-                    label: 'Delete block (Del)',
+                    label: t('Delete block (Del)'),
                     icon: 'delete',
                     disabled: !state.selected && !state.selectedWire,
                     onClick: actions.deleteSelected,
@@ -1403,13 +1492,13 @@ function Studio() {
                 buttons: [
                   {
                     key: 'zoomin',
-                    label: 'Zoom in',
+                    label: t('Zoom in'),
                     icon: 'magnifier_zoom_in',
                     onClick: () => actions.zoom(0.1),
                   },
                   {
                     key: 'zoomout',
-                    label: 'Zoom out',
+                    label: t('Zoom out'),
                     icon: 'magnifier_zoom_out',
                     onClick: () => actions.zoom(-0.1),
                   },
@@ -1420,26 +1509,26 @@ function Studio() {
                 buttons: [
                   {
                     key: 'myblock',
-                    label: 'Make a new My Block',
+                    label: t('Make a new My Block'),
                     icon: 'brick_add',
                     disabled: !state.selected,
                     onClick: actions.makeMyBlock,
                   },
                   {
                     key: 'vars',
-                    label: 'Define variables',
+                    label: t('Define variables'),
                     icon: 'tag_red',
                     onClick: () => setModal('variables'),
                   },
                   {
                     key: 'nxt',
-                    label: 'NXT window',
+                    label: t('NXT window'),
                     icon: 'monitor_window',
                     onClick: () => setModal('nxt'),
                   },
                   {
                     key: 'sim',
-                    label: 'Run in simulator (F5)',
+                    label: t('Run in simulator (F5)'),
                     icon: 'car',
                     onClick: actions.simulate,
                   },
@@ -1459,7 +1548,7 @@ function Studio() {
                 onRename={actions.renameProgram}
               />
               {state.view.editor === 'modern' ? (
-                <ModernCanvas overlay={controller} />
+                <ModernCanvas key={language} overlay={controller} />
               ) : (
                 <Canvas onRenameProgram={actions.renameProgram} overlay={controller} />
               )}
@@ -1493,11 +1582,11 @@ function Studio() {
         {modal === 'wire' && <WireDialog onClose={() => setModal(null)} />}
         {modal === 'outline' && (
           <MessageDialog
-            title="Program outline"
+            title={t('Program outline')}
             icon="page_white_text"
             onClose={() => setModal(null)}
           >
-            <pre className="outline" tabIndex={0} aria-label="Program outline">
+            <pre className="outline" tabIndex={0} aria-label={t('Program outline')}>
               {describeProgram(state.program)}
             </pre>
           </MessageDialog>

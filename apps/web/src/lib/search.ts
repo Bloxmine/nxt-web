@@ -1,5 +1,6 @@
-import { labelOf, roots, walk, type Block, type Program } from '@nxt/blocks';
+import { roots, walk, type Block, type Program } from '@nxt/blocks';
 import { blockSummary } from './summary';
+import { blockName, t } from './i18n';
 
 /** One search result. */
 export interface SearchHit {
@@ -38,12 +39,14 @@ export function searchProgram(program: Program, query: string): SearchHit[] {
   for (const r of roots(program)) {
     const where =
       r.root === 'main'
-        ? 'main beam'
+        ? t('main beam')
         : r.root.startsWith('main#')
-          ? `parallel beam ${r.root.slice(5)}`
-          : `My Block “${program.myBlocks.find((m) => m.id === r.root)?.name ?? ''}”`;
+          ? t('parallel beam {n}', { n: r.root.slice(5) })
+          : t('My Block “{name}”', {
+              name: program.myBlocks.find((m) => m.id === r.root)?.name ?? '',
+            });
     walk(r.blocks, (b) => {
-      const label = labelOf(b);
+      const label = blockName(b);
       const summary = blockSummary(b);
       const text = `${label} ${b.kind} ${summary} ${settingsText(b)}`.toLowerCase();
       if (text.includes(q)) {
@@ -68,7 +71,10 @@ export function searchProgram(program: Program, query: string): SearchHit[] {
       ...(uses[0] ? { blockId: uses[0].id } : {}),
       tab: uses[0]?.tab ?? 'main',
       title: v.name,
-      detail: `${v.type} variable · used by ${uses.length} block${uses.length === 1 ? '' : 's'}`,
+      detail:
+        uses.length === 1
+          ? t('{type} variable · used by 1 block', { type: t(v.type) })
+          : t('{type} variable · used by {count} blocks', { type: t(v.type), count: uses.length }),
     });
   }
   hits.push(...blockHits);

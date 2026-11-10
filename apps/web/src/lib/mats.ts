@@ -1,5 +1,6 @@
 import type { Scenario } from '@nxt/sim';
 import { loadValue, saveValue } from './storage';
+import { t } from './i18n';
 
 /** Mats drawn in the mat editor, kept in this browser. */
 const KEY = 'mats';
@@ -55,14 +56,14 @@ export function parseMat(text: string): Scenario {
     !Array.isArray(data.walls) ||
     typeof data.start?.x !== 'number'
   ) {
-    throw new Error('This file is not a mat.');
+    throw new Error(t('This file is not a mat.'));
   }
   return {
     description: '',
     background: 'white',
     fenced: false,
     ...data,
-    name: data.name ?? 'Imported mat',
+    name: data.name ?? t('Imported mat'),
     id: newMatId(),
   } as Scenario;
 }

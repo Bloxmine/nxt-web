@@ -10,6 +10,7 @@ import { endDrag, startDrag } from '../editor/drag';
 import { useEditor } from '../editor/EditorContext';
 import { loadUsage, noteUsed, toggleFavorite, USAGE_CHANGED } from '../lib/blockUsage';
 import { iconUrl } from '../lib/icons';
+import { t } from '../lib/i18n';
 
 type Tab = 'common' | 'complete' | 'custom' | 'mine';
 
@@ -52,12 +53,12 @@ export function Palette() {
     <div className="palette" ref={ref}>
       <div className="palette-title">
         {tab === 'common'
-          ? 'Common'
+          ? t('Common')
           : tab === 'complete'
-            ? 'Complete'
+            ? t('Complete')
             : tab === 'custom'
-              ? 'Custom'
-              : 'Mine'}
+              ? t('Custom')
+              : t('Mine')}
       </div>
       <div className="palette-items" onScroll={() => setFlyout(null)}>
         {tab === 'common' &&
@@ -68,7 +69,7 @@ export function Palette() {
               <PaletteButton
                 key={key}
                 entry={entry}
-                label={isWait ? 'Wait (click for more)' : entry.label}
+                label={isWait ? t('Wait (click for more)') : t(entry.label)}
                 more={isWait}
                 onClick={isWait ? (el) => openFlyout('Wait', WAIT_PRESETS, el) : undefined}
                 onDragStart={() => setFlyout(null)}
@@ -79,8 +80,9 @@ export function Palette() {
           <>
             {usage.favorites.length === 0 && recent.length === 0 && (
               <div className="palette-empty">
-                Blocks you use show up here. Right-click any block in the palette to make it a
-                favourite.
+                {t(
+                  'Blocks you use show up here. Right-click any block in the palette to make it a favourite.',
+                )}
               </div>
             )}
             {usage.favorites
@@ -101,7 +103,7 @@ export function Palette() {
               <PaletteButton
                 key={`r:${key}`}
                 entry={PALETTE[key]!}
-                label={`${PALETTE[key]!.label} (recently used)`}
+                label={t('{label} (recently used)', { label: t(PALETTE[key]!.label) })}
                 onDragStart={() => setFlyout(null)}
               />
             ))}
@@ -113,8 +115,8 @@ export function Palette() {
               key={group.category}
               type="button"
               className={`palette-btn cat-${group.category} ${flyout?.title === group.label ? 'active' : ''}`}
-              title={group.label}
-              aria-label={`${group.label} blocks`}
+              title={t(group.label)}
+              aria-label={t('{label} blocks', { label: t(group.label) })}
               onClick={(e) => openFlyout(group.label, group.entries, e.currentTarget)}
               onMouseEnter={(e) => openFlyout(group.label, group.entries, e.currentTarget)}
             >
@@ -125,7 +127,7 @@ export function Palette() {
         {tab === 'custom' &&
           (state.program.myBlocks.length === 0 ? (
             <div className="palette-empty">
-              No My Blocks yet. Select a block and use Edit → Make a new My Block.
+              {t('No My Blocks yet. Select a block and use Edit → Make a new My Block.')}
             </div>
           ) : (
             state.program.myBlocks.map((m) => (
@@ -134,7 +136,7 @@ export function Palette() {
                 type="button"
                 className="palette-btn cat-custom"
                 title={m.name}
-                aria-label={`My Block ${m.name}`}
+                aria-label={t('My Block {name}', { name: m.name })}
                 draggable
                 onDragStart={(e) => startDrag(e, { type: 'myBlock', ref: m.id })}
                 onDragEnd={endDrag}
@@ -147,10 +149,10 @@ export function Palette() {
       <div className="palette-tabs" role="tablist">
         {(
           [
-            ['common', 'star', 'Common palette'],
-            ['complete', 'bricks', 'Complete palette'],
-            ['custom', 'user', 'Custom palette (My Blocks)'],
-            ['mine', 'heart', 'Favourite and recent blocks'],
+            ['common', 'star', t('Common palette')],
+            ['complete', 'bricks', t('Complete palette')],
+            ['custom', 'user', t('Custom palette (My Blocks)')],
+            ['mine', 'heart', t('Favourite and recent blocks')],
           ] as const
         ).map(([key, icon, label]) => (
           <button
@@ -172,7 +174,7 @@ export function Palette() {
       </div>
       {flyout && (
         <div className="flyout" style={{ top: flyout.top + 24 }}>
-          <div className="flyout-title">{flyout.title}</div>
+          <div className="flyout-title">{t(flyout.title)}</div>
           {flyout.entries.map((entry) => (
             <PaletteButton
               key={entry.key}
@@ -206,7 +208,17 @@ function PaletteButton({
     <button
       type="button"
       className={`palette-btn cat-${entry.category}`}
-      title={`${label}: ${entry.help}\nRight-click: ${favorite ? 'remove from' : 'add to'} favourites`}
+      title={
+        favorite
+          ? t('{label}: {help}\nRight-click: remove from favourites', {
+              label: t(label),
+              help: t(entry.help),
+            })
+          : t('{label}: {help}\nRight-click: add to favourites', {
+              label: t(label),
+              help: t(entry.help),
+            })
+      }
       onContextMenu={(e) => {
         e.preventDefault();
         toggleFavorite(entry.key);

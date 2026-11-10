@@ -1,7 +1,6 @@
 import {
   conditionOf,
   findBlock,
-  labelOf,
   sensorKindOf,
   updateBlock,
   type Block,
@@ -17,6 +16,7 @@ import { useEditor } from '../editor/EditorContext';
 import { iconUrl } from '../lib/icons';
 import { useSimulator } from '../sim/SimulatorContext';
 import { calibratable } from './calibration';
+import { blockName, t, tx } from '../lib/i18n';
 
 function withValue(block: Block, value: number): Block {
   const set = (c: Condition): Condition => ({ ...c, value }) as Condition;
@@ -62,10 +62,11 @@ export function CalibrateDialog({ onClose }: { onClose(): void }) {
 
   if (!block || !calibratable(condition)) {
     return (
-      <Dialog title="Calibrate sensor" icon="color_adjustment" width={420} onClose={onClose}>
+      <Dialog title={t('Calibrate sensor')} icon="color_adjustment" width={420} onClose={onClose}>
         <p style={{ marginTop: 0 }}>
-          Select a Wait, Loop, Switch or sensor block that uses a light, color (light level), sound
-          or ultrasonic sensor first.
+          {t(
+            'Select a Wait, Loop, Switch or sensor block that uses a light, color (light level), sound or ultrasonic sensor first.',
+          )}
         </p>
       </Dialog>
     );
@@ -74,11 +75,21 @@ export function CalibrateDialog({ onClose }: { onClose(): void }) {
   const kind = sensorKindOf(condition)!;
   const port = (kind.port - 1) as InputPort;
   const ultrasonic = condition.source === 'ultrasonic';
-  const words = ultrasonic
-    ? (['Near', 'Far'] as const)
+  // What to do for the low and the high reading, and the button that reads it.
+  const steps = ultrasonic
+    ? [
+        [t('Put an object close to the sensor, then'), t('Read near')],
+        [t('Put an object far from the sensor, then'), t('Read far')],
+      ]
     : condition.source === 'sound'
-      ? (['Quiet', 'Loud'] as const)
-      : (['Dark', 'Light'] as const);
+      ? [
+          [t('Make it quiet, then'), t('Read quiet')],
+          [t('Make it loud, then'), t('Read loud')],
+        ]
+      : [
+          [t('Hold the sensor over a dark surface, then'), t('Read dark')],
+          [t('Hold the sensor over a light surface, then'), t('Read light')],
+        ];
   const inches = ultrasonic && condition.unit === 'in';
 
   /** Average of eight readings, in the block's units. */
@@ -86,7 +97,7 @@ export function CalibrateDialog({ onClose }: { onClose(): void }) {
     const values: number[] = [];
     if (source === 'brick') {
       const client = brick.client;
-      if (!client) throw new Error('Connect a brick first (NXT window).');
+      if (!client) throw new Error(t('Connect a brick first (NXT window).'));
       if (ultrasonic) await client.readUltrasonic(port, true);
       else {
         const setup = SETUP[kind.kind];
@@ -102,7 +113,7 @@ export function CalibrateDialog({ onClose }: { onClose(): void }) {
         await new Promise((r) => setTimeout(r, 40));
       }
     } else {
-      if (!sim.sim) throw new Error('Open the simulator first, and place the robot.');
+      if (!sim.sim) throw new Error(t('Open the simulator first, and place the robot.'));
       values.push(sim.sim.world.read(kind.kind));
     }
     const avg = values.reduce((a, b) => a + b, 0) / values.length;
@@ -126,7 +137,7 @@ export function CalibrateDialog({ onClose }: { onClose(): void }) {
 
   return (
     <Dialog
-      title="Calibrate sensor"
+      title={t('Calibrate sensor')}
       icon="color_adjustment"
       width={440}
       modeless
@@ -146,44 +157,44 @@ export function CalibrateDialog({ onClose }: { onClose(): void }) {
               onClose();
             }}
           >
-            Use {suggestion ?? '…'}
-            {unit}
+            {t('Use {value}', { value: `${suggestion ?? '…'}${unit}` })}
           </button>
           <button type="button" className="btn" onClick={onClose}>
-            Cancel
+            {t('Cancel')}
           </button>
         </>
       }
     >
       <p style={{ marginTop: 0 }}>
-        <strong>{labelOf(block)}</strong> on port {kind.port}: trigger is now{' '}
-        <strong>
-          {condition.compare} {condition.value}
-          {unit}
-        </strong>
-        .
+        {tx('{block} on port {port}: trigger is now {value}.', {
+          block: <strong>{blockName(block)}</strong>,
+          port: kind.port,
+          value: (
+            <strong>
+              {condition.compare} {condition.value}
+              {unit}
+            </strong>
+          ),
+        })}
       </p>
       <label>
-        Read from{' '}
+        {t('Read from')}{' '}
         <select value={source} onChange={(e) => setSource(e.target.value as 'brick' | 'simulator')}>
-          <option value="brick">Brick ({brick.client ? 'connected' : 'not connected'})</option>
-          <option value="simulator">Simulator (where the robot stands)</option>
+          <option value="brick">
+            {brick.client ? t('Brick (connected)') : t('Brick (not connected)')}
+          </option>
+          <option value="simulator">{t('Simulator (where the robot stands)')}</option>
         </select>
       </label>
       <ol className="calibrate-steps">
         {[
-          { word: words[0], value: low, set: setLow },
-          { word: words[1], value: high, set: setHigh },
+          { step: steps[0]!, value: low, set: setLow },
+          { step: steps[1]!, value: high, set: setHigh },
         ].map((s, i) => (
-          <li key={s.word}>
-            {ultrasonic
-              ? `Put an object ${i === 0 ? 'close to' : 'far from'} the sensor`
-              : condition.source === 'sound'
-                ? `Make it ${i === 0 ? 'quiet' : 'loud'}`
-                : `Hold the sensor over a ${i === 0 ? 'dark' : 'light'} surface`}
-            , then{' '}
+          <li key={i}>
+            {s.step[0]}{' '}
             <button type="button" className="btn" disabled={busy} onClick={() => void take(s.set)}>
-              <img src={iconUrl('eye')} alt="" /> Read {s.word.toLowerCase()}
+              <img src={iconUrl('eye')} alt="" /> {s.step[1]}
             </button>{' '}
             <strong aria-live="polite">{s.value === null ? '' : `${s.value}${unit}`}</strong>
           </li>
@@ -191,12 +202,14 @@ export function CalibrateDialog({ onClose }: { onClose(): void }) {
       </ol>
       {suggestion !== null && (
         <p>
-          Halfway between is{' '}
-          <strong>
-            {suggestion}
-            {unit}
-          </strong>
-          .
+          {tx('Halfway between is {value}.', {
+            value: (
+              <strong>
+                {suggestion}
+                {unit}
+              </strong>
+            ),
+          })}
         </p>
       )}
       {error && (

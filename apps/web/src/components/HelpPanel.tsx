@@ -1,7 +1,6 @@
 import {
   EXAMPLES,
   findBlock,
-  labelOf,
   PALETTE,
   tabOf,
   walkProgram,
@@ -12,6 +11,7 @@ import { useEditor } from '../editor/EditorContext';
 import { BLOCK_SECTIONS } from '../guide/blocks';
 import { BLOCK_TIPS } from '../lib/blockTips';
 import { iconUrl } from '../lib/icons';
+import { blockName, mark, t, translateMessage } from '../lib/i18n';
 
 let examplesByKind: Map<Block['kind'], Example[]> | null = null;
 
@@ -61,7 +61,7 @@ function paletteKey(block: Block): string {
 function helpFor(block: Block): string {
   return (
     PALETTE[paletteKey(block)]?.help ??
-    (block.kind === 'myBlock' ? 'A block you made from other blocks.' : '')
+    (block.kind === 'myBlock' ? mark('A block you made from other blocks.') : '')
   );
 }
 
@@ -82,25 +82,25 @@ export function HelpPanel({
   const own = found ? (issuesByBlock.get(found.block.id) ?? []) : [];
 
   return (
-    <aside className="help-panel" aria-label="Help">
+    <aside className="help-panel" aria-label={t('Help')}>
       <div className="help-title">
         <img src={iconUrl('help')} alt="" />
-        {found ? labelOf(found.block) : 'Little Help'}
+        {found ? blockName(found.block) : t('Little Help')}
       </div>
       <div className="help-body">
         {found ? (
           <>
-            <p>{helpFor(found.block)}</p>
+            <p>{t(helpFor(found.block))}</p>
             {(BLOCK_TIPS[found.block.kind] ?? []).length > 0 && (
               <ul className="help-tips">
                 {BLOCK_TIPS[found.block.kind]!.map((tip) => (
-                  <li key={tip}>{tip}</li>
+                  <li key={tip}>{t(tip)}</li>
                 ))}
               </ul>
             )}
             {examplesWith(found.block.kind).length > 0 && (
               <p className="help-examples">
-                <span className="sim-muted">See it in: </span>
+                <span className="sim-muted">{t('See it in:')} </span>
                 {examplesWith(found.block.kind)
                   .slice(0, 4)
                   .map((ex, i) => (
@@ -109,7 +109,7 @@ export function HelpPanel({
                       <button
                         type="button"
                         className="link-btn"
-                        title={`Open the example "${ex.name}"`}
+                        title={t('Open the example "{name}"', { name: ex.name })}
                         onClick={() => onOpenExample(ex.key)}
                       >
                         {ex.name}
@@ -125,7 +125,7 @@ export function HelpPanel({
                   className="link-btn"
                   onClick={() => onOpenGuide(BLOCK_SECTIONS[paletteKey(found.block)]!)}
                 >
-                  All settings and plugs of this block
+                  {t('All settings and plugs of this block')}
                 </button>
               </p>
             )}
@@ -135,7 +135,7 @@ export function HelpPanel({
                   src={iconUrl(issue.severity === 'error' ? 'exclamation' : 'error')}
                   alt={issue.severity}
                 />
-                {issue.message}
+                {translateMessage(issue.message)}
               </div>
             ))}
           </>
@@ -143,8 +143,8 @@ export function HelpPanel({
           <>
             <p>
               <strong>
-                {issues.filter((i) => i.severity === 'error').length} problem(s) to fix before
-                running:
+                {issues.filter((i) => i.severity === 'error').length}{' '}
+                {t('problem(s) to fix before running:')}
               </strong>
             </p>
             {issues.slice(0, 8).map((issue, i) => (
@@ -161,15 +161,16 @@ export function HelpPanel({
                     dispatch({ type: 'select', id: issue.blockId });
                   }}
                 >
-                  {issue.message}
+                  {translateMessage(issue.message)}
                 </button>
               </div>
             ))}
           </>
         ) : (
           <p>
-            Drag blocks from the palette on the left onto the beam. Click a block to change its
-            settings below. Connect your brick with the button in the toolbar.
+            {t(
+              'Drag blocks from the palette on the left onto the beam. Click a block to change its settings below. Connect your brick with the button in the toolbar.',
+            )}
           </p>
         )}
       </div>

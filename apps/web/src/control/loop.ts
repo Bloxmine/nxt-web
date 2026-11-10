@@ -5,6 +5,7 @@
 import { ControlEngine, towards, type Outputs } from './engine';
 import type { MotorDriver } from './driver';
 import { limitsOf, PORTS, type Port, type Profile } from './profile';
+import { t } from '../lib/i18n';
 
 export interface LoopState {
   outputs: Outputs | null;
@@ -194,7 +195,7 @@ export class ControlLoop {
 
   /** Runs a motor briefly by hand (the nudge buttons), ignoring its limits. */
   async nudge(port: Port, power: number, ms = 150): Promise<void> {
-    await this.exclusive('Moving…', async () => {
+    await this.exclusive(t('Moving…'), async () => {
       await this.driver.send(port, this.physical(port, power), true, false);
       await sleep(ms);
       await this.driver.send(port, 0, true, false);
@@ -207,7 +208,7 @@ export class ControlLoop {
    * (a few degrees short of the ends). Throws when it can't find an end.
    */
   async findEnds(port: Port, power = 25): Promise<number> {
-    return this.exclusive('Finding the ends…', async () => {
+    return this.exclusive(t('Finding the ends…'), async () => {
       const ends: number[] = [];
       for (const direction of [-1, 1]) {
         await this.driver.send(port, direction * power, true, false);
@@ -226,7 +227,9 @@ export class ControlLoop {
           if (now - begin > 6000) {
             await this.driver.send(port, 0, true, false);
             throw new Error(
-              'The motor kept turning and found no end. Is it free to spin? The limits are unchanged.',
+              t(
+                'The motor kept turning and found no end. Is it free to spin? The limits are unchanged.',
+              ),
             );
           }
         }
@@ -237,7 +240,7 @@ export class ControlLoop {
       const [a, b] = ends as [number, number];
       const half = Math.abs(b - a) / 2;
       if (half < 10)
-        throw new Error('The motor hardly moved. Is it blocked? The limits are unchanged.');
+        throw new Error(t('The motor hardly moved. Is it blocked? The limits are unchanged.'));
       this.zero[port] = (a + b) / 2;
       this.raw[port] = b;
       // Back to the middle.

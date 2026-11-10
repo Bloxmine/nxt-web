@@ -7,6 +7,7 @@ import { formatBattery, formatBytes } from '../lib/format';
 import { ConnectPrompt } from '../components/ConnectPrompt';
 import { iconUrl } from '../lib/icons';
 import { LineChart, SERIES_COLORS } from './LineChart';
+import { t } from '../lib/i18n';
 
 /** Battery readings kept for the session, so reopening the tab keeps the history. */
 const batteryHistory: [number, number][] = [];
@@ -51,9 +52,12 @@ export function HealthPanel() {
     try {
       const mv = await client.getBatteryLevel();
       results.push({
-        name: 'Battery',
+        name: t('Battery'),
         ok: mv > 6800,
-        detail: `${formatBattery(mv)}${mv <= 6800 ? ': low, motors may be weak' : ''}`,
+        detail:
+          mv <= 6800
+            ? t('{level}: low, motors may be weak', { level: formatBattery(mv) })
+            : formatBattery(mv),
       });
       setChecks([...results]);
       for (let p = 0; p < 3; p++) {
@@ -66,21 +70,26 @@ export function HealthPanel() {
         await new Promise((r) => setTimeout(r, 200));
         const turned = (await client.getOutputState(port)).rotationCount - before;
         results.push({
-          name: `Motor ${'ABC'[p]}`,
+          name: t('Motor {port}', { port: 'ABC'[p] }),
           ok: Math.abs(turned) > 90,
           detail:
             Math.abs(turned) > 90
-              ? `turned ${turned}°`
-              : `turned ${turned}°: no motor, or it is blocked`,
+              ? t('turned {degrees}°', { degrees: turned })
+              : t('turned {degrees}°: no motor, or it is blocked', { degrees: turned }),
         });
         setChecks([...results]);
       }
       for (let p = 0; p < 4; p++) {
         const v = await client.getInputValues(p as InputPort);
         results.push({
-          name: `Port ${p + 1}`,
+          name: t('Port {port}', { port: p + 1 }),
           ok: null,
-          detail: `raw ${v.raw} (0–1023)${v.raw > 1000 ? ': nothing plugged in, or a touch sensor not pressed' : ''}`,
+          detail:
+            v.raw > 1000
+              ? t('raw {raw} (0–1023): nothing plugged in, or a touch sensor not pressed', {
+                  raw: v.raw,
+                })
+              : t('raw {raw} (0–1023)', { raw: v.raw }),
         });
         setChecks([...results]);
       }
@@ -91,34 +100,40 @@ export function HealthPanel() {
     }
   };
 
-  if (!client) return <ConnectPrompt what="check its motors, sensors and battery" />;
+  if (!client)
+    return (
+      <ConnectPrompt message={t('Connect a brick to check its motors, sensors and battery.')} />
+    );
   return (
     <>
       {error && <div className="notice error">{error}</div>}
       <fieldset className="groupbox">
-        <legend>Brick</legend>
+        <legend>{t('Brick')}</legend>
         {s ? (
           <table className="info-table">
             <tbody>
               <tr>
-                <th>Firmware</th>
+                <th>{t('Firmware')}</th>
                 <td>
-                  {s.firmware} (protocol {s.protocol})
+                  {t('{firmware} (protocol {protocol})', {
+                    firmware: s.firmware,
+                    protocol: s.protocol,
+                  })}
                   {Number(s.firmware) < 1.28 &&
-                    ' — NXT 2.0 color sensor needs firmware 1.28 or later'}
+                    ' — ' + t('NXT 2.0 color sensor needs firmware 1.28 or later')}
                 </td>
               </tr>
               <tr>
-                <th>Free flash</th>
+                <th>{t('Free flash')}</th>
                 <td>{formatBytes(s.freeFlashBytes)}</td>
               </tr>
             </tbody>
           </table>
         ) : (
-          <p>Reading…</p>
+          <p>{t('Reading…')}</p>
         )}
         <LineChart
-          title="Battery (V), every 5 s while this tab is open"
+          title={t('Battery (V), every 5 s while this tab is open')}
           unit=" V"
           color={SERIES_COLORS[0]!}
           points={history}
@@ -126,10 +141,11 @@ export function HealthPanel() {
         />
       </fieldset>
       <fieldset className="groupbox">
-        <legend>Tests</legend>
+        <legend>{t('Tests')}</legend>
         <p style={{ marginTop: 0 }}>
-          Spins each motor at half power for 0.7 s (lift the robot first), then reads each sensor
-          port.
+          {t(
+            'Spins each motor at half power for 0.7 s (lift the robot first), then reads each sensor port.',
+          )}
         </p>
         <button
           type="button"
@@ -137,7 +153,7 @@ export function HealthPanel() {
           disabled={running}
           onClick={() => void runTests()}
         >
-          <img src={iconUrl('heart')} alt="" /> {running ? 'Testing…' : 'Run health check'}
+          <img src={iconUrl('heart')} alt="" /> {running ? t('Testing…') : t('Run health check')}
         </button>
         {checks.length > 0 && (
           <table className="info-table" style={{ marginTop: 8 }}>
@@ -147,7 +163,10 @@ export function HealthPanel() {
                   <th>{c.name}</th>
                   <td>
                     {c.ok !== null && (
-                      <img src={iconUrl(c.ok ? 'tick' : 'error')} alt={c.ok ? 'OK' : 'Problem'} />
+                      <img
+                        src={iconUrl(c.ok ? 'tick' : 'error')}
+                        alt={c.ok ? t('OK') : t('Problem')}
+                      />
                     )}{' '}
                     {c.detail}
                   </td>

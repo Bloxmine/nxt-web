@@ -1,16 +1,17 @@
 import { iconUrl } from '../lib/icons';
 import { Dialog } from './Dialog';
+import { t, tx } from '../lib/i18n';
 
 export function AboutDialog({ onClose }: { onClose(): void }) {
   return (
     <Dialog
-      title="About NXT Web Studio"
+      title={t('About NXT Web Studio')}
       icon="information"
       width={440}
       onClose={onClose}
       footer={
         <button type="button" className="btn primary" onClick={onClose}>
-          OK
+          {t('OK')}
         </button>
       }
     >
@@ -20,26 +21,30 @@ export function AboutDialog({ onClose }: { onClose(): void }) {
           <p style={{ marginTop: 0 }}>
             <strong>NXT Web Studio</strong>
             <br />
-            Visual programming for the NXT brick, in your browser.
+            {t('Visual programming for the NXT brick, in your browser.')}
           </p>
           <p>
-            An independent, open-source project (MIT licence). Not affiliated with, endorsed by, or
-            sponsored by the LEGO Group. LEGO and MINDSTORMS are trademarks of the LEGO Group.
+            {t(
+              'An independent, open-source project (MIT licence). Not affiliated with, endorsed by, or sponsored by the LEGO Group. LEGO and MINDSTORMS are trademarks of the LEGO Group.',
+            )}
           </p>
           <p className="credits">
-            Icons:{' '}
-            <a href="http://www.fatcow.com/free-icons" target="_blank" rel="noreferrer">
-              FatCow Farm-Fresh Web Icons
-            </a>
-            , licensed under{' '}
-            <a
-              href="https://creativecommons.org/licenses/by/3.0/us/"
-              target="_blank"
-              rel="noreferrer"
-            >
-              CC BY 3.0
-            </a>
-            .
+            {tx('Icons: {icons}, licensed under {licence}.', {
+              icons: (
+                <a href="http://www.fatcow.com/free-icons" target="_blank" rel="noreferrer">
+                  FatCow Farm-Fresh Web Icons
+                </a>
+              ),
+              licence: (
+                <a
+                  href="https://creativecommons.org/licenses/by/3.0/us/"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  CC BY 3.0
+                </a>
+              ),
+            })}
           </p>
         </div>
       </div>
@@ -66,7 +71,7 @@ export function MessageDialog({
       onClose={onClose}
       footer={
         <button type="button" className="btn primary" onClick={onClose}>
-          OK
+          {t('OK')}
         </button>
       }
     >

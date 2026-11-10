@@ -12,6 +12,7 @@ import { Dialog } from './Dialog';
 import { BrickScreen } from '../tools/BrickScreen';
 import { FileManager } from '../tools/FileManager';
 import { HealthPanel } from '../tools/HealthPanel';
+import { mark, t, tx } from '../lib/i18n';
 
 export type NxtTab = 'communications' | 'files' | 'monitor' | 'screen' | 'health';
 type Tab = NxtTab;
@@ -30,14 +31,14 @@ export function NxtWindow({
 
   return (
     <Dialog
-      title="NXT Window"
+      title={t('NXT Window')}
       icon="monitor_window"
       width={640}
       modeless
       onClose={onClose}
       footer={
         <button type="button" className="btn" onClick={onClose}>
-          Close
+          {t('Close')}
         </button>
       }
     >
@@ -46,7 +47,7 @@ export function NxtWindow({
           <img src={iconUrl('exclamation')} alt="" />
           <span style={{ flex: 1 }}>{brick.error}</span>
           <button type="button" className="btn" onClick={brick.clearError}>
-            OK
+            {t('OK')}
           </button>
         </div>
       )}
@@ -54,11 +55,11 @@ export function NxtWindow({
       <div className="dialog-tabs" role="tablist">
         {(
           [
-            ['communications', 'Communications'],
-            ['files', 'Files'],
-            ['monitor', 'Monitor'],
-            ['screen', 'Screen'],
-            ['health', 'Health check'],
+            ['communications', t('Communications')],
+            ['files', t('Files')],
+            ['monitor', t('Monitor')],
+            ['screen', t('Screen')],
+            ['health', t('Health check')],
           ] as const
         ).map(([key, label]) => (
           <button
@@ -85,7 +86,7 @@ export function NxtWindow({
 }
 
 function NotConnected() {
-  return <ConnectPrompt what="see its sensors and motors live" />;
+  return <ConnectPrompt message={t('Connect a brick to see its sensors and motors live.')} />;
 }
 
 function Communications() {
@@ -98,7 +99,7 @@ function Communications() {
   return (
     <>
       <fieldset className="groupbox">
-        <legend>Connection</legend>
+        <legend>{t('Connection')}</legend>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
           <button
             type="button"
@@ -107,17 +108,19 @@ function Communications() {
             onClick={() => void brick.connectUsb()}
           >
             <img src={iconUrl('connect')} alt="" />
-            Connect via USB
+            {t('Connect via USB')}
           </button>
           <button
             type="button"
             className="btn"
             disabled={!hasSerial || brick.state === 'connecting'}
             onClick={() => void brick.connectBluetooth()}
-            title="Experimental: pair the brick with your computer first, then pick its serial port"
+            title={t(
+              'Experimental: pair the brick with your computer first, then pick its serial port',
+            )}
           >
             <img src={iconUrl('bluetooth')} alt="" />
-            Bluetooth (experimental)
+            {t('Bluetooth (experimental)')}
           </button>
           <button
             type="button"
@@ -126,81 +129,88 @@ function Communications() {
             onClick={() => void brick.disconnect()}
           >
             <img src={iconUrl('disconnect')} alt="" />
-            Disconnect
+            {t('Disconnect')}
           </button>
         </div>
         <p style={{ margin: '8px 0 0', color: 'var(--text-muted)' }}>
           {brick.state === 'connecting'
-            ? 'Connecting…'
+            ? t('Connecting…')
             : connected
-              ? `Connected via ${brick.kind}.`
-              : 'Plug the brick in with a USB cable and switch it on.'}
+              ? t('Connected via {kind}.', { kind: brick.kind })
+              : t('Plug the brick in with a USB cable and switch it on.')}
         </p>
         {!connected && hasSerial && (
           <details className="udev-details">
-            <summary>Brick not in the Bluetooth list?</summary>
+            <summary>{t('Brick not in the Bluetooth list?')}</summary>
             <p>
-              Pair the brick in your computer&apos;s Bluetooth settings first (passkey{' '}
-              <code>1234</code>). The list only shows paired devices that offer a serial port.
+              {tx(
+                "Pair the brick in your computer's Bluetooth settings first (passkey {code}). The list only shows paired devices that offer a serial port.",
+                { code: <code>1234</code> },
+              )}
             </p>
             <p>
-              If your browser still doesn&apos;t list it, bind the brick to a serial port yourself
-              (on Linux: <code>sudo rfcomm bind 0 &lt;brick address&gt;</code>) and pick that port:{' '}
-              <button
-                type="button"
-                className="guide-link"
-                disabled={brick.state === 'connecting'}
-                onClick={() => void brick.connectBluetooth(true)}
-              >
-                show all serial ports
-              </button>
-              .
+              {tx(
+                "If your browser still doesn't list it, bind the brick to a serial port yourself (on Linux: {command}) and pick that port: {link}.",
+                {
+                  command: <code>{t('sudo rfcomm bind 0 <brick address>')}</code>,
+                  link: (
+                    <button
+                      type="button"
+                      className="guide-link"
+                      disabled={brick.state === 'connecting'}
+                      onClick={() => void brick.connectBluetooth(true)}
+                    >
+                      {t('show all serial ports')}
+                    </button>
+                  ),
+                },
+              )}
             </p>
           </details>
         )}
         {!connected && isLinux() && (
           <details className="udev-details">
-            <summary>First time on Linux? Install the USB permission rule</summary>
+            <summary>{t('First time on Linux? Install the USB permission rule')}</summary>
             <UdevHelp compact />
           </details>
         )}
       </fieldset>
       <fieldset className="groupbox">
-        <legend>Brick</legend>
+        <legend>{t('Brick')}</legend>
         {s ? (
           <table className="info-table">
             <tbody>
               <tr>
-                <th>Name</th>
+                <th>{t('Name')}</th>
                 <td>
                   {s.name} <RenameButton current={s.name} />
                 </td>
               </tr>
               <tr>
-                <th>Battery</th>
+                <th>{t('Battery')}</th>
                 <td>{formatBattery(s.batteryMillivolts)}</td>
               </tr>
               <tr>
-                <th>Firmware version</th>
+                <th>{t('Firmware version')}</th>
                 <td>{s.firmware}</td>
               </tr>
               <tr>
-                <th>Protocol version</th>
+                <th>{t('Protocol version')}</th>
                 <td>{s.protocol}</td>
               </tr>
               <tr>
-                <th>Free flash memory</th>
+                <th>{t('Free flash memory')}</th>
                 <td>{formatBytes(s.freeFlashBytes)}</td>
               </tr>
               <tr>
-                <th>Bluetooth address</th>
+                <th>{t('Bluetooth address')}</th>
                 <td>{s.bluetoothAddress}</td>
               </tr>
             </tbody>
           </table>
         ) : (
           <p style={{ margin: 0 }}>
-            {connected ? 'Reading brick information…' : 'No brick connected.'}
+            {connected ? t('Reading brick information…') : t('No brick connected.')}
           </p>
         )}
         {connected && (
@@ -211,7 +221,7 @@ function Communications() {
             onClick={() => void brick.refresh()}
           >
             <img src={iconUrl('arrow_refresh')} alt="" />
-            Refresh
+            {t('Refresh')}
           </button>
         )}
       </fieldset>
@@ -228,7 +238,7 @@ function RenameButton({ current }: { current: string }) {
       style={{ minWidth: 0, marginLeft: 6 }}
       onClick={async () => {
         const name = window.prompt(
-          'New brick name (up to 15 characters, letters and digits):',
+          t('New brick name (up to 15 characters, letters and digits):'),
           current,
         );
         if (!name || !brick.client) return;
@@ -240,7 +250,7 @@ function RenameButton({ current }: { current: string }) {
         }
       }}
     >
-      Rename…
+      {t('Rename…')}
     </button>
   );
 }
@@ -260,13 +270,13 @@ const SENSOR_SETUP: Record<SensorChoice, { type: number; mode: number; unit: str
 };
 
 const SENSOR_LABELS: Record<SensorChoice, string> = {
-  none: 'None',
-  touch: 'Touch',
-  lightActive: 'Light (floodlight on)',
-  lightAmbient: 'Light (ambient)',
-  soundDb: 'Sound (dB)',
-  soundDba: 'Sound (dBA)',
-  ultrasonic: 'Ultrasonic',
+  none: mark('None'),
+  touch: mark('Touch'),
+  lightActive: mark('Light (floodlight on)'),
+  lightAmbient: mark('Light (ambient)'),
+  soundDb: mark('Sound (dB)'),
+  soundDba: mark('Sound (dBA)'),
+  ultrasonic: mark('Ultrasonic'),
 };
 
 function Monitor() {
@@ -322,14 +332,14 @@ function Monitor() {
     <>
       {error && <div className="notice error">{error}</div>}
       <fieldset className="groupbox">
-        <legend>Sensors</legend>
+        <legend>{t('Sensors')}</legend>
         <div className="monitor-grid">
           {[0, 1, 2, 3].map((p) => (
             <div key={p} className="gauge">
               <label>
-                Port {p + 1}{' '}
+                {t('Port')} {p + 1}{' '}
                 <select
-                  aria-label={`Sensor on port ${p + 1}`}
+                  aria-label={t('Sensor on port {v1}', { v1: p + 1 })}
                   value={sensors[p]}
                   onChange={(e) => {
                     const choice = e.target.value as SensorChoice;
@@ -344,7 +354,7 @@ function Monitor() {
                 >
                   {Object.entries(SENSOR_LABELS).map(([k, v]) => (
                     <option key={k} value={k}>
-                      {v}
+                      {t(v)}
                     </option>
                   ))}
                 </select>
@@ -354,8 +364,8 @@ function Monitor() {
                   ? '—'
                   : sensors[p] === 'touch'
                     ? values[p]
-                      ? 'Pressed'
-                      : 'Released'
+                      ? t('Pressed')
+                      : t('Released')
                     : `${values[p]}${SENSOR_SETUP[sensors[p]!].unit}`}
               </div>
             </div>
@@ -363,18 +373,20 @@ function Monitor() {
         </div>
       </fieldset>
       <fieldset className="groupbox">
-        <legend>Motors</legend>
+        <legend>{t('Motors')}</legend>
         <div className="monitor-grid">
           {(['A', 'B', 'C'] as const).map((name, p) => (
             <div key={name} className="gauge">
-              <strong>Motor {name}</strong>
+              <strong>
+                {t('Motor')} {name}
+              </strong>
               <div className="value">{tacho[p] ?? '—'}°</div>
               <input
                 type="range"
                 min={-100}
                 max={100}
                 value={power[p]}
-                aria-label={`Motor ${name} power`}
+                aria-label={t('Motor {name} power', { name: name })}
                 onChange={(e) => {
                   const v = e.target.valueAsNumber;
                   setPower((s) => s.map((x, i) => (i === p ? v : x)));
@@ -397,13 +409,13 @@ function Monitor() {
                   onClick={() => void act(() => client!.stopMotor(p as OutputPort))}
                 >
                   <img src={iconUrl('control_stop')} alt="" />
-                  Stop
+                  {t('Stop')}
                 </button>
                 <button
                   type="button"
                   className="btn"
                   style={{ minWidth: 0 }}
-                  title="Reset rotation count"
+                  title={t('Reset rotation count')}
                   onClick={() => void act(() => client!.resetMotorPosition(p as OutputPort, false))}
                 >
                   0
@@ -414,7 +426,7 @@ function Monitor() {
         </div>
       </fieldset>
       <fieldset className="groupbox">
-        <legend>Sound and battery</legend>
+        <legend>{t('Sound and battery')}</legend>
         <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
           <input
             className="num-input"
@@ -422,22 +434,22 @@ function Monitor() {
             min={200}
             max={14000}
             value={frequency}
-            aria-label="Tone frequency"
+            aria-label={t('Tone frequency')}
             onChange={(e) =>
               !Number.isNaN(e.target.valueAsNumber) && setFrequency(e.target.valueAsNumber)
             }
           />
-          Hz
+          {t('Hz')}
           <button
             type="button"
             className="btn"
             onClick={() => void act(() => client!.playTone(frequency, 300))}
           >
             <img src={iconUrl('sound')} alt="" />
-            Play tone
+            {t('Play tone')}
           </button>
           <span style={{ marginLeft: 'auto' }}>
-            Battery: <strong>{battery === null ? '—' : formatBattery(battery)}</strong>
+            {t('Battery:')} <strong>{battery === null ? '—' : formatBattery(battery)}</strong>
           </span>
         </div>
       </fieldset>

@@ -2,6 +2,7 @@ import { CHALLENGES, scenarioById } from '@nxt/sim';
 import { Dialog } from '../components/Dialog';
 import { iconUrl } from '../lib/icons';
 import { loadScores } from './scores';
+import { t } from '../lib/i18n';
 
 const LEVELS = { beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced' };
 
@@ -15,10 +16,11 @@ export function ChallengesDialog({
 }) {
   const scores = loadScores();
   return (
-    <Dialog title="Challenges" icon="cup_gold" width={760} onClose={onClose}>
+    <Dialog title={t('Challenges')} icon="cup_gold" width={760} onClose={onClose}>
       <p style={{ marginTop: 0 }}>
-        Write a program, then play it in the simulator. Finish to earn a star, finish quickly for a
-        second and without bumping into anything for a third.
+        {t(
+          'Write a program, then play it in the simulator. Finish to earn a star, finish quickly for a second and without bumping into anything for a third.',
+        )}
       </p>
       <div className="challenge-list">
         {CHALLENGES.map((c) => {
@@ -26,16 +28,16 @@ export function ChallengesDialog({
           return (
             <div key={c.id} className="challenge-card">
               <h3>
-                {c.name}
-                <span className="stars" aria-label={`${best?.stars ?? 0} stars`}>
+                {t(c.name)}
+                <span className="stars" aria-label={t('{v1} stars', { v1: best?.stars ?? 0 })}>
                   {'★'.repeat(best?.stars ?? 0)}
                   {'☆'.repeat(3 - (best?.stars ?? 0))}
                 </span>
               </h3>
-              <p>{c.description}</p>
+              <p>{t(c.description)}</p>
               <span className="meta">
                 {LEVELS[c.level]} · {scenarioById(c.mat).name} · {c.timeLimit} s
-                {best && ` · best ${best.score}`}
+                {best && t(' · best {score}', { score: best.score })}
               </span>
               <button
                 type="button"
@@ -45,7 +47,7 @@ export function ChallengesDialog({
                   onClose();
                 }}
               >
-                <img src={iconUrl('flag_finish')} alt="" /> Play
+                <img src={iconUrl('flag_finish')} alt="" /> {t('Play')}
               </button>
             </div>
           );

@@ -1,4 +1,5 @@
 import type { Block, Condition, Duration } from '@nxt/blocks';
+import { t } from './i18n';
 
 /** Port letters/numbers shown in a block's top-right corner. */
 export function portsLabel(block: Block): string {
@@ -33,7 +34,7 @@ function durationText(d: Duration): string {
     case 'degrees':
       return `${d.value}°`;
     case 'rotations':
-      return `${d.value} rot`;
+      return `${d.value} ${t('rot')}`;
     case 'seconds':
       return `${d.value} s`;
   }
@@ -43,28 +44,28 @@ function durationText(d: Duration): string {
 export function conditionText(c: Condition): string {
   switch (c.source) {
     case 'touch':
-      return c.action;
+      return t(c.action);
     case 'light':
     case 'sound':
       return `${c.compare} ${c.value}%`;
     case 'ultrasonic':
       return `${c.compare} ${c.value} ${c.unit}`;
     case 'rotation':
-      return `${c.compare} ${c.value}${c.unit === 'degrees' ? '°' : ' rot'}`;
+      return `${c.compare} ${c.value}${c.unit === 'degrees' ? '°' : ' ' + t('rot')}`;
     case 'timer':
       return `T${c.timer ?? 1} ${c.compare} ${c.seconds} s`;
     case 'color':
       return c.mode === 'light'
-        ? `${c.lamp} ${c.compare} ${c.value}%`
-        : `${c.inside ? '' : 'not '}${c.from}${c.to !== c.from ? `–${c.to}` : ''}`;
+        ? `${t(c.lamp)} ${c.compare} ${c.value}%`
+        : `${c.inside ? '' : t('not') + ' '}${t(c.from)}${c.to !== c.from ? `–${t(c.to)}` : ''}`;
     case 'value':
-      return c.valueType === 'text' ? 'text' : 'number';
+      return c.valueType === 'text' ? t('text') : t('number');
     case 'button':
-      return `${c.button} ${c.action}`;
+      return `${t(c.button)} ${t(c.action)}`;
     case 'variable':
       return `${c.name} ${c.compare} ${c.value}`;
     case 'logic':
-      return 'wired';
+      return t('wired');
   }
 }
 
@@ -75,59 +76,59 @@ export function blockSummary(block: Block): string {
   switch (block.kind) {
     case 'move':
       return block.direction === 'stop'
-        ? `■ ${block.nextAction}`
+        ? `■ ${t(block.nextAction)}`
         : `${ARROW[block.direction]} ${block.power}  ${durationText(block.duration)}`;
     case 'motor':
       return block.direction === 'stop'
-        ? `■ ${block.nextAction}`
+        ? `■ ${t(block.nextAction)}`
         : `${ARROW[block.direction]} ${block.power}  ${durationText(block.duration)}`;
     case 'sound':
-      if (block.action === 'stop') return '■ stop';
+      if (block.action === 'stop') return `■ ${t('stop')}`;
       return block.action === 'tone' ? `♪ ${block.frequency} Hz` : `♪ ${block.file}`;
     case 'display':
-      if (block.action === 'reset') return 'reset';
+      if (block.action === 'reset') return t('reset');
       if (block.action === 'image') return `▣ ${block.image ?? ''}`;
-      if (block.action === 'drawing') return `✎ ${block.shape ?? 'line'}`;
+      if (block.action === 'drawing') return `✎ ${t(block.shape ?? 'line')}`;
       return block.action === 'text' ? `"${block.text}"` : `# ${block.variable}`;
     case 'wait':
       return block.control.type === 'time'
         ? `${block.control.seconds} s`
         : conditionText(block.control.condition);
     case 'stop':
-      return 'end';
+      return t('end');
     case 'resetRotation':
     case 'resetTimer':
-      return 'reset';
+      return t('reset');
     case 'variable':
       if (block.action === 'read') return block.name;
       return block.action === 'set' ? `= ${block.value}` : `+= ${block.value}`;
     case 'myBlock':
       return '';
     case 'myBlockParam':
-      return `${block.direction === 'in' ? 'in' : 'out'}: ${block.name}`;
+      return `${block.direction === 'in' ? t('in') : t('out')}: ${block.name}`;
     case 'file':
-      return `${block.action} ${block.file}`;
+      return `${t(block.action)} ${block.file}`;
     case 'sendMessage':
       return `→ ${block.connection} ✉${block.mailbox}`;
     case 'receiveMessage':
-      return `✉${block.mailbox} ${block.type}`;
+      return `✉${block.mailbox} ${t(block.type)}`;
     case 'constant':
       return block.valueType === 'logic'
-        ? String(block.logic)
+        ? t(String(block.logic))
         : block.valueType === 'text'
           ? `"${block.text}"`
           : String(block.number);
     case 'colorLamp':
-      return block.on ? `● ${block.color}` : 'off';
+      return block.on ? `● ${t(block.color)}` : t('off');
     case 'sensor':
       return 'port' in block.condition
-        ? `port ${block.condition.port}`
+        ? t('port {port}', { port: block.condition.port })
         : conditionText(block.condition);
     case 'math':
     case 'compare':
       return `A ${block.op} B`;
     case 'logic':
-      return block.op;
+      return t(block.op);
     case 'range':
       return `${block.low}–${block.high}`;
     case 'random':

@@ -7,6 +7,7 @@ import { iconUrl } from '../lib/icons';
 import { lcdGif, type LcdShot } from '../lib/gifEncoder';
 import { drawLcd } from '../sim/draw';
 import { saveFile } from './convert';
+import { t } from '../lib/i18n';
 
 const SCALE = 4;
 /** About a minute at the usual update rate. */
@@ -76,7 +77,7 @@ export function BrickScreen() {
     a.click();
   };
 
-  if (!client) return <ConnectPrompt what="see its screen here" />;
+  if (!client) return <ConnectPrompt message={t('Connect a brick to see its screen here.')} />;
   return (
     <>
       {error && <div className="notice error">{error}</div>}
@@ -86,33 +87,38 @@ export function BrickScreen() {
             ref={canvas}
             width={100 * SCALE}
             height={64 * SCALE}
-            aria-label="The brick's screen"
+            aria-label={t("The brick's screen")}
           />
         </div>
         <div className="brick-screen-bar">
           <button type="button" className="btn" onClick={() => setLive((l) => !l)}>
             <img src={iconUrl(live ? 'control_pause' : 'control_play')} alt="" />
-            {live ? 'Pause' : 'Continue'}
+            {live ? t('Pause') : t('Continue')}
           </button>
           <button type="button" className="btn" disabled={!pixels} onClick={save}>
-            <img src={iconUrl('picture')} alt="" /> Save picture
+            <img src={iconUrl('picture')} alt="" /> {t('Save picture')}
           </button>
           <button
             type="button"
             className={`btn ${recorded !== null ? 'recording' : ''}`}
             onClick={toggleRecording}
-            title="Record what the screen shows as an animated GIF"
+            title={t('Record what the screen shows as an animated GIF')}
           >
             <img src={iconUrl(recorded !== null ? 'control_stop' : 'images')} alt="" />
-            {recorded !== null ? `Stop and save GIF (${recorded})` : 'Record GIF'}
+            {recorded !== null
+              ? t('Stop and save GIF ({recorded})', { recorded: recorded })
+              : t('Record GIF')}
           </button>
           <span className="sim-muted">
-            {live && rate !== null ? `About ${rate.toFixed(1)} updates a second` : 'Paused'}
+            {live && rate !== null
+              ? t('About {v1} updates a second', { v1: rate.toFixed(1) })
+              : t('Paused')}
           </span>
         </div>
         <p className="sim-muted">
-          The screen is copied from the brick 800 bytes at a time, so fast animations look choppy,
-          especially over Bluetooth.
+          {t(
+            'The screen is copied from the brick 800 bytes at a time, so fast animations look choppy, especially over Bluetooth.',
+          )}
         </p>
       </div>
     </>

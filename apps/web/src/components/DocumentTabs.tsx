@@ -1,5 +1,6 @@
 import type { DocTab } from '../editor/useDocuments';
 import { iconUrl } from '../lib/icons';
+import { t } from '../lib/i18n';
 
 /** Tabs for the programs that are open, with a button for a new one. */
 export function DocumentTabs({
@@ -17,32 +18,36 @@ export function DocumentTabs({
   onRename(): void;
 }) {
   return (
-    <div className="doc-tabs" role="tablist" aria-label="Open programs">
-      {tabs.map((t) => (
+    <div className="doc-tabs" role="tablist" aria-label={t('Open programs')}>
+      {tabs.map((tab) => (
         <div
-          key={t.id}
+          key={tab.id}
           role="tab"
-          aria-selected={t.active}
+          aria-selected={tab.active}
           tabIndex={0}
-          className={`doc-tab ${t.active ? 'active' : ''}`}
-          title={`${t.name}${t.dirty ? ' (not saved to a file)' : ''}. Double-click to rename.`}
-          onClick={() => onSwitch(t.id)}
-          onDoubleClick={() => t.active && onRename()}
-          onKeyDown={(e) => e.key === 'Enter' && onSwitch(t.id)}
-          onAuxClick={(e) => e.button === 1 && onClose(t.id)}
+          className={`doc-tab ${tab.active ? 'active' : ''}`}
+          title={
+            tab.dirty
+              ? t('{name} (not saved to a file). Double-click to rename.', { name: tab.name })
+              : t('{name}. Double-click to rename.', { name: tab.name })
+          }
+          onClick={() => onSwitch(tab.id)}
+          onDoubleClick={() => tab.active && onRename()}
+          onKeyDown={(e) => e.key === 'Enter' && onSwitch(tab.id)}
+          onAuxClick={(e) => e.button === 1 && onClose(tab.id)}
         >
           <img src={iconUrl('brick')} alt="" />
           <span>
-            {t.name}
-            {t.dirty ? '*' : ''}
+            {tab.name}
+            {tab.dirty ? '*' : ''}
           </span>
           <button
             type="button"
             className="close"
-            aria-label={`Close ${t.name}`}
+            aria-label={t('Close {name}', { name: tab.name })}
             onClick={(e) => {
               e.stopPropagation();
-              onClose(t.id);
+              onClose(tab.id);
             }}
           >
             ×
@@ -52,8 +57,8 @@ export function DocumentTabs({
       <button
         type="button"
         className="doc-tab-new"
-        title="New program"
-        aria-label="New program"
+        title={t('New program')}
+        aria-label={t('New program')}
         onClick={onNew}
       >
         +

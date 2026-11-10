@@ -1,5 +1,6 @@
 import * as Blockly from 'blockly';
 import { CONDITION_SOURCES, PORT_SET_NAMES } from './convert';
+import { language, mark, t } from '../lib/i18n';
 
 /**
  * Blockly block definitions and theme for the modern view. Loaded on demand (dynamic
@@ -15,22 +16,24 @@ const COLOR = {
   classic: '#8a8f96',
 };
 
-const dd = (items: readonly (readonly [string, string])[]) =>
-  items.map(([label, value]) => [label, value]);
+// Dropdown options as a function, so Blockly asks for them (in the current language)
+// each time it shows them.
+const dd = (items: readonly (readonly [string, string])[]) => () =>
+  items.map(([label, value]) => [t(label), value]);
 const DIRECTION = dd([
-  ['forward', 'forward'],
-  ['backward', 'backward'],
-  ['stop', 'stop'],
+  [mark('forward'), 'forward'],
+  [mark('backward'), 'backward'],
+  [mark('stop'), 'stop'],
 ]);
 const UNIT = dd([
-  ['unlimited', 'unlimited'],
-  ['degrees', 'degrees'],
-  ['rotations', 'rotations'],
-  ['seconds', 'seconds'],
+  [mark('unlimited'), 'unlimited'],
+  [mark('degrees'), 'degrees'],
+  [mark('rotations'), 'rotations'],
+  [mark('seconds'), 'seconds'],
 ]);
 const NEXT = dd([
-  ['brake', 'brake'],
-  ['coast', 'coast'],
+  [mark('brake'), 'brake'],
+  [mark('coast'), 'coast'],
 ]);
 
 /** The generic condition fields (source, port, compare, value, action, button). */
@@ -42,18 +45,18 @@ const conditionArgs = (first: number) => ({
       name: 'SOURCE',
       options: dd(CONDITION_SOURCES.map((s) => [s, s] as const)),
     },
-    { type: 'field_label', name: 'L_ON', text: 'on' },
+    { type: 'field_label', name: 'L_ON', text: t('on') },
     {
       type: 'field_dropdown',
       name: 'PORT',
       options: dd([
-        ['port 1', '1'],
-        ['port 2', '2'],
-        ['port 3', '3'],
-        ['port 4', '4'],
-        ['motor A', 'A'],
-        ['motor B', 'B'],
-        ['motor C', 'C'],
+        [mark('port 1'), '1'],
+        [mark('port 2'), '2'],
+        [mark('port 3'), '3'],
+        [mark('port 4'), '4'],
+        [mark('motor A'), 'A'],
+        [mark('motor B'), 'B'],
+        [mark('motor C'), 'C'],
       ]),
     },
     {
@@ -69,24 +72,25 @@ const conditionArgs = (first: number) => ({
       type: 'field_dropdown',
       name: 'ACTION',
       options: dd([
-        ['pressed', 'pressed'],
-        ['released', 'released'],
-        ['bumped', 'bumped'],
+        [mark('pressed'), 'pressed'],
+        [mark('released'), 'released'],
+        [mark('bumped'), 'bumped'],
       ]),
     },
     {
       type: 'field_dropdown',
       name: 'BUTTON',
       options: dd([
-        ['enter', 'enter'],
-        ['left', 'left'],
-        ['right', 'right'],
+        [mark('enter'), 'enter'],
+        [mark('left'), 'left'],
+        [mark('right'), 'right'],
       ]),
     },
   ],
 });
 
-let defined = false;
+let extensionsDefined = false;
+let definedFor: string | null = null;
 
 const CONDITION_FIELDS = ['SOURCE', 'L_ON', 'PORT', 'COMPARE', 'VALUE', 'ACTION', 'BUTTON'];
 
@@ -149,39 +153,42 @@ function updateFields(block: Blockly.Block): void {
   if (block instanceof Blockly.BlockSvg && block.rendered) block.queueRender();
 }
 
-/** Registers the NXT blocks (once). */
+/** Registers the NXT blocks, again when the interface language has changed. */
 export function defineBlocks(): void {
-  if (defined) return;
-  defined = true;
-  Blockly.Extensions.register('nxt_visibility', function (this: Blockly.Block) {
-    updateVisibility(this);
-    this.setOnChange(() => updateVisibility(this));
-  });
-  Blockly.Extensions.register('nxt_fields', function (this: Blockly.Block) {
-    updateFields(this);
-    this.setOnChange(() => updateFields(this));
-  });
+  if (definedFor === language()) return;
+  definedFor = language();
+  if (!extensionsDefined) {
+    extensionsDefined = true;
+    Blockly.Extensions.register('nxt_visibility', function (this: Blockly.Block) {
+      updateVisibility(this);
+      this.setOnChange(() => updateVisibility(this));
+    });
+    Blockly.Extensions.register('nxt_fields', function (this: Blockly.Block) {
+      updateFields(this);
+      this.setOnChange(() => updateFields(this));
+    });
+  }
   const cond = (n: number) => conditionArgs(n);
   Blockly.common.defineBlocksWithJsonArray([
     {
       type: 'nxt_start',
-      message0: 'start %1',
-      args0: [{ type: 'field_label_serializable', name: 'LANE', text: 'main beam' }],
+      message0: t('start %1'),
+      args0: [{ type: 'field_label_serializable', name: 'LANE', text: t('main beam') }],
       nextStatement: null,
       colour: COLOR.flow,
-      tooltip: 'Program start. Each start block is a beam; extra ones run at the same time.',
+      tooltip: t('Program start. Each start block is a beam; extra ones run at the same time.'),
       hat: 'cap',
     },
     {
       type: 'nxt_myblock_start',
-      message0: 'My Block',
+      message0: t('My Block'),
       nextStatement: null,
       colour: COLOR.custom,
       hat: 'cap',
     },
     {
       type: 'nxt_move',
-      message0: 'move %1 %2 %3 %4 %5 %6 %7 %8 then %9',
+      message0: t('move %1 %2 %3 %4 %5 %6 %7 %8 then %9'),
       args0: [
         {
           type: 'field_dropdown',
@@ -189,9 +196,9 @@ export function defineBlocks(): void {
           options: dd(PORT_SET_NAMES.map((p) => [p, p] as const)),
         },
         { type: 'field_dropdown', name: 'DIRECTION', options: DIRECTION },
-        { type: 'field_label', name: 'L_STEERING', text: 'steering' },
+        { type: 'field_label', name: 'L_STEERING', text: t('steering') },
         { type: 'field_number', name: 'STEERING', value: 0, min: -100, max: 100 },
-        { type: 'field_label', name: 'L_POWER', text: 'power' },
+        { type: 'field_label', name: 'L_POWER', text: t('power') },
         { type: 'field_number', name: 'POWER', value: 75, min: 0, max: 100 },
         { type: 'field_number', name: 'VALUE', value: 1, min: 0 },
         { type: 'field_dropdown', name: 'UNIT', options: UNIT },
@@ -201,27 +208,27 @@ export function defineBlocks(): void {
       nextStatement: null,
       colour: COLOR.action,
       extensions: ['nxt_fields'],
-      tooltip: 'Drives two motors together.',
+      tooltip: t('Drives two motors together.'),
     },
     {
       type: 'nxt_motor',
-      message0: 'motor %1 %2 %3 %4 %5 %6 %7 %8 then %9',
+      message0: t('motor %1 %2 %3 %4 %5 %6 %7 %8 then %9'),
       args0: [
         {
           type: 'field_dropdown',
           name: 'PORT',
           options: dd([
-            ['A', 'A'],
-            ['B', 'B'],
-            ['C', 'C'],
+            [mark('A'), 'A'],
+            [mark('B'), 'B'],
+            [mark('C'), 'C'],
           ]),
         },
         { type: 'field_dropdown', name: 'DIRECTION', options: DIRECTION },
-        { type: 'field_label', name: 'L_POWER', text: 'power' },
+        { type: 'field_label', name: 'L_POWER', text: t('power') },
         { type: 'field_number', name: 'POWER', value: 75, min: 0, max: 100 },
         { type: 'field_number', name: 'VALUE', value: 1, min: 0 },
         { type: 'field_dropdown', name: 'UNIT', options: UNIT },
-        { type: 'field_label', name: 'L_WAIT', text: 'wait' },
+        { type: 'field_label', name: 'L_WAIT', text: t('wait') },
         { type: 'field_checkbox', name: 'WAIT', checked: true },
         { type: 'field_dropdown', name: 'NEXT', options: NEXT },
       ],
@@ -232,26 +239,26 @@ export function defineBlocks(): void {
     },
     {
       type: 'nxt_sound',
-      message0: 'sound %1 %2 %3 %4 %5 %6 %7 %8 %9 %10 %11',
+      message0: t('sound %1 %2 %3 %4 %5 %6 %7 %8 %9 %10 %11'),
       args0: [
         {
           type: 'field_dropdown',
           name: 'ACTION',
           options: dd([
-            ['tone', 'tone'],
-            ['file', 'file'],
-            ['stop', 'stop'],
+            [mark('tone'), 'tone'],
+            [mark('file'), 'file'],
+            [mark('stop'), 'stop'],
           ]),
         },
         { type: 'field_number', name: 'FREQ', value: 440, min: 100, max: 14000 },
-        { type: 'field_label', name: 'L_HZ', text: 'Hz' },
+        { type: 'field_label', name: 'L_HZ', text: t('Hz') },
         { type: 'field_input', name: 'FILE', text: 'Good Job' },
-        { type: 'field_label', name: 'L_FOR', text: 'for' },
+        { type: 'field_label', name: 'L_FOR', text: t('for') },
         { type: 'field_number', name: 'SECONDS', value: 0.5, min: 0 },
-        { type: 'field_label', name: 'L_S', text: 's' },
-        { type: 'field_label', name: 'L_VOLUME', text: 'volume' },
+        { type: 'field_label', name: 'L_S', text: t('s') },
+        { type: 'field_label', name: 'L_VOLUME', text: t('volume') },
         { type: 'field_number', name: 'VOLUME', value: 75, min: 0, max: 100 },
-        { type: 'field_label', name: 'L_WAIT', text: 'wait' },
+        { type: 'field_label', name: 'L_WAIT', text: t('wait') },
         { type: 'field_checkbox', name: 'WAIT', checked: true },
       ],
       previousStatement: null,
@@ -261,23 +268,23 @@ export function defineBlocks(): void {
     },
     {
       type: 'nxt_display',
-      message0: 'display %1 %2 %3 %4 %5 %6 %7 %8',
+      message0: t('display %1 %2 %3 %4 %5 %6 %7 %8'),
       args0: [
         {
           type: 'field_dropdown',
           name: 'ACTION',
           options: dd([
-            ['text', 'text'],
-            ['image', 'image'],
-            ['reset', 'reset'],
+            [mark('text'), 'text'],
+            [mark('image'), 'image'],
+            [mark('reset'), 'reset'],
           ]),
         },
         { type: 'field_input', name: 'TEXT', text: 'Hello' },
-        { type: 'field_label', name: 'L_AT', text: 'at x' },
+        { type: 'field_label', name: 'L_AT', text: t('at x') },
         { type: 'field_number', name: 'X', value: 0, min: 0, max: 99 },
-        { type: 'field_label', name: 'L_LINE', text: 'line' },
+        { type: 'field_label', name: 'L_LINE', text: t('line') },
         { type: 'field_number', name: 'LINE', value: 4, min: 1, max: 8 },
-        { type: 'field_label', name: 'L_CLEAR', text: 'clear' },
+        { type: 'field_label', name: 'L_CLEAR', text: t('clear') },
         { type: 'field_checkbox', name: 'CLEAR', checked: true },
       ],
       previousStatement: null,
@@ -287,7 +294,7 @@ export function defineBlocks(): void {
     },
     {
       type: 'nxt_wait_time',
-      message0: 'wait %1 s',
+      message0: t('wait %1 s'),
       args0: [{ type: 'field_number', name: 'SECONDS', value: 1, min: 0 }],
       previousStatement: null,
       nextStatement: null,
@@ -295,32 +302,32 @@ export function defineBlocks(): void {
     },
     {
       type: 'nxt_wait_until',
-      message0: `wait until ${cond(1).text}`,
+      message0: t('wait until {condition}', { condition: cond(1).text }),
       args0: cond(1).args,
       extensions: ['nxt_visibility'],
       previousStatement: null,
       nextStatement: null,
       colour: COLOR.sensor,
-      tooltip: 'Touch and buttons use the action; the others compare their value.',
+      tooltip: t('Touch and buttons use the action; the others compare their value.'),
     },
     {
       type: 'nxt_loop',
-      message0: `repeat %1 %2 %3 %4 %5 ${cond(6).text}`,
+      message0: t('repeat %1 %2 %3 %4 %5 {condition}', { condition: cond(6).text }),
       args0: [
         {
           type: 'field_dropdown',
           name: 'MODE',
           options: dd([
-            ['forever', 'forever'],
-            ['count', 'count'],
-            ['time', 'time'],
-            ['until', 'sensor'],
+            [mark('forever'), 'forever'],
+            [mark('count'), 'count'],
+            [mark('time'), 'time'],
+            [mark('until'), 'sensor'],
           ]),
         },
         { type: 'field_number', name: 'COUNT', value: 4, min: 0 },
-        { type: 'field_label', name: 'L_TIMES', text: 'times' },
+        { type: 'field_label', name: 'L_TIMES', text: t('times') },
         { type: 'field_number', name: 'SECONDS', value: 5, min: 0 },
-        { type: 'field_label', name: 'L_S', text: 's' },
+        { type: 'field_label', name: 'L_S', text: t('s') },
         ...cond(6).args,
       ],
       extensions: ['nxt_visibility'],
@@ -332,7 +339,7 @@ export function defineBlocks(): void {
     },
     {
       type: 'nxt_switch',
-      message0: `if ${cond(1).text}`,
+      message0: t('if {condition}', { condition: cond(1).text }),
       args0: cond(1).args,
       extensions: ['nxt_visibility'],
       message1: '%1',
@@ -343,18 +350,18 @@ export function defineBlocks(): void {
       nextStatement: null,
       colour: COLOR.flow,
     },
-    { type: 'nxt_stop', message0: 'stop program', previousStatement: null, colour: COLOR.flow },
+    { type: 'nxt_stop', message0: t('stop program'), previousStatement: null, colour: COLOR.flow },
     {
       type: 'nxt_reset_rotation',
-      message0: 'reset rotation of motor %1',
+      message0: t('reset rotation of motor %1'),
       args0: [
         {
           type: 'field_dropdown',
           name: 'PORT',
           options: dd([
-            ['A', 'A'],
-            ['B', 'B'],
-            ['C', 'C'],
+            [mark('A'), 'A'],
+            [mark('B'), 'B'],
+            [mark('C'), 'C'],
           ]),
         },
       ],
@@ -364,7 +371,7 @@ export function defineBlocks(): void {
     },
     {
       type: 'nxt_reset_timer',
-      message0: 'reset timer %1',
+      message0: t('reset timer %1'),
       args0: [
         {
           type: 'field_dropdown',
@@ -382,7 +389,7 @@ export function defineBlocks(): void {
     },
     {
       type: 'nxt_color_lamp',
-      message0: 'color lamp on port %1 on %2 %3',
+      message0: t('color lamp on port %1 on %2 %3'),
       args0: [
         {
           type: 'field_dropdown',
@@ -399,9 +406,9 @@ export function defineBlocks(): void {
           type: 'field_dropdown',
           name: 'COLOR',
           options: dd([
-            ['red', 'red'],
-            ['green', 'green'],
-            ['blue', 'blue'],
+            [mark('red'), 'red'],
+            [mark('green'), 'green'],
+            [mark('blue'), 'blue'],
           ]),
         },
       ],
@@ -411,15 +418,15 @@ export function defineBlocks(): void {
     },
     {
       type: 'nxt_variable',
-      message0: 'variable %1 %2 %3',
+      message0: t('variable %1 %2 %3'),
       args0: [
         { type: 'field_input', name: 'NAME', text: 'Number 1' },
         {
           type: 'field_dropdown',
           name: 'ACTION',
           options: dd([
-            ['set to', 'set'],
-            ['change by', 'change'],
+            [mark('set to'), 'set'],
+            [mark('change by'), 'change'],
           ]),
         },
         { type: 'field_number', name: 'VALUE', value: 0 },
@@ -431,11 +438,11 @@ export function defineBlocks(): void {
     {
       type: 'nxt_classic',
       message0: '%1',
-      args0: [{ type: 'field_label_serializable', name: 'LABEL', text: 'block' }],
+      args0: [{ type: 'field_label_serializable', name: 'LABEL', text: t('block') }],
       previousStatement: null,
       nextStatement: null,
       colour: COLOR.classic,
-      tooltip: 'Edit this block’s settings below, or in classic view (its data wires too).',
+      tooltip: t('Edit this block’s settings below, or in classic view (its data wires too).'),
     },
   ]);
 }

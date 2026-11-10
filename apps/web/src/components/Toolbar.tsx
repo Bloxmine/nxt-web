@@ -1,6 +1,7 @@
 import { formatBattery, LOW_BATTERY_MV } from '../lib/format';
 import { iconUrl } from '../lib/icons';
 import { useBrick } from '../brick/BrickContext';
+import { t } from '../lib/i18n';
 
 export interface ToolButton {
   key: string;
@@ -21,7 +22,7 @@ export function Toolbar({ groups, onBrickClick }: Props) {
   const brick = useBrick();
   const connected = brick.state === 'connected';
   return (
-    <div className="toolbar" role="toolbar" aria-label="Main toolbar">
+    <div className="toolbar" role="toolbar" aria-label={t('Main toolbar')}>
       {groups.map((group, i) => (
         <div key={i} style={{ display: 'contents' }}>
           {i > 0 && <span className={`tool-sep ${group.optional ? 'optional' : ''}`} />}
@@ -48,7 +49,7 @@ export function Toolbar({ groups, onBrickClick }: Props) {
           type="button"
           className="brick-status"
           onClick={onBrickClick}
-          title="Open the NXT window"
+          title={t('Open the NXT window')}
         >
           <span
             className={`led ${connected ? 'on' : brick.state === 'connecting' ? 'busy' : ''}`}
@@ -56,7 +57,7 @@ export function Toolbar({ groups, onBrickClick }: Props) {
           {connected ? (
             <>
               <img src={iconUrl(brick.kind === 'Bluetooth' ? 'bluetooth' : 'connect')} alt="" />
-              <strong>{brick.summary?.name ?? 'Brick'}</strong>
+              <strong>{brick.summary?.name ?? t('Brick')}</strong>
               {brick.summary && (
                 <>
                   <img src={iconUrl(batteryIcon(brick.summary.batteryMillivolts))} alt="" />
@@ -66,7 +67,7 @@ export function Toolbar({ groups, onBrickClick }: Props) {
                     }
                     title={
                       brick.summary.batteryMillivolts < LOW_BATTERY_MV
-                        ? 'The battery is low: motors get weaker and sensors less reliable'
+                        ? t('The battery is low: motors get weaker and sensors less reliable')
                         : undefined
                     }
                   >
@@ -78,7 +79,7 @@ export function Toolbar({ groups, onBrickClick }: Props) {
           ) : (
             <>
               <img src={iconUrl('disconnect')} alt="" />
-              No brick connected
+              {t('No brick connected')}
             </>
           )}
         </button>

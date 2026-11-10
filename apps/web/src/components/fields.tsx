@@ -1,6 +1,7 @@
 import { useContext, type ReactNode } from 'react';
 import { iconUrl } from '../lib/icons';
 import { WiredContext } from './wired';
+import { t } from '../lib/i18n';
 
 /** A labelled row in the configuration panel. */
 export function Field({
@@ -14,19 +15,19 @@ export function Field({
 }) {
   const wired = useContext(WiredContext).has(label);
   return (
-    <div className="field" role="group" aria-label={label}>
+    <div className="field" role="group" aria-label={t(label)}>
       <span className="label">
         {icon && <img src={iconUrl(icon)} alt="" />}
-        {label}
+        {t(label)}
       </span>
       {wired ? (
         <fieldset
           className="controls wired"
           disabled
-          title="This value comes from a data wire, so the setting here is not used."
+          title={t('This value comes from a data wire, so the setting here is not used.')}
         >
           {children}
-          <span className="wired-note">⇠ from a wire</span>
+          <span className="wired-note">{t('⇠ from a wire')}</span>
         </fieldset>
       ) : (
         <div className="controls">{children}</div>
@@ -57,7 +58,7 @@ export function NumberInput({
     <input
       className="num-input"
       type="number"
-      aria-label={label}
+      aria-label={t(label)}
       value={Number.isFinite(value) ? value : ''}
       min={min}
       max={max}
@@ -92,7 +93,7 @@ export function Slider({
     <>
       <input
         type="range"
-        aria-label={label}
+        aria-label={t(label)}
         min={min}
         max={max}
         value={value}
@@ -104,7 +105,7 @@ export function Slider({
         onChange={onChange}
         min={min}
         max={max}
-        label={`${label} value`}
+        label={t('{label} value', { label: t(label) })}
         width={46}
       />
     </>
@@ -128,7 +129,7 @@ export function Radios<T extends string>({
       {options.map(([key, text]) => (
         <label key={key} className="radio">
           <input type="radio" name={name} checked={value === key} onChange={() => onChange(key)} />
-          {text}
+          {t(text)}
         </label>
       ))}
     </>
@@ -149,7 +150,7 @@ export function Select<T extends string | number>({
 }) {
   return (
     <select
-      aria-label={label}
+      aria-label={t(label)}
       value={String(value)}
       onChange={(e) => {
         const match = options.find(([key]) => String(key) === e.target.value);
@@ -158,7 +159,7 @@ export function Select<T extends string | number>({
     >
       {options.map(([key, text]) => (
         <option key={String(key)} value={String(key)}>
-          {text}
+          {t(text)}
         </option>
       ))}
     </select>
@@ -174,12 +175,12 @@ export function DirectionButtons({
   onChange(value: 'forward' | 'backward' | 'stop'): void;
 }) {
   const options = [
-    ['forward', '▲', 'Forward'],
-    ['backward', '▼', 'Backward'],
-    ['stop', '■', 'Stop'],
+    ['forward', '▲', t('Forward')],
+    ['backward', '▼', t('Backward')],
+    ['stop', '■', t('Stop')],
   ] as const;
   return (
-    <div className="dir-buttons" role="radiogroup" aria-label="Direction">
+    <div className="dir-buttons" role="radiogroup" aria-label={t('Direction')}>
       {options.map(([key, glyph, text]) => (
         <button
           key={key}

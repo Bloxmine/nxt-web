@@ -1,3 +1,4 @@
+import { t } from './i18n';
 /**
  * Pictures of part of the page (the program canvas): the elements are copied with their
  * computed styles written inline and their images turned into data URLs, then wrapped in
@@ -134,7 +135,7 @@ export async function svgToPng(svg: string, width: number, height: number, scale
   ctx.drawImage(img, 0, 0);
   return new Promise<Blob>((resolve, reject) =>
     canvas.toBlob(
-      (b) => (b ? resolve(b) : reject(new Error('Could not make the picture'))),
+      (b) => (b ? resolve(b) : reject(new Error(t('Could not make the picture')))),
       'image/png',
     ),
   );

@@ -9,6 +9,7 @@ import {
   WHEEL_PRESETS,
   type RobotSetup,
 } from '../lib/robot';
+import { mark, t } from '../lib/i18n';
 
 /** Tools → Robot setup: wheel size, track width and sensor positions of your robot. */
 export function RobotSetupDialog({
@@ -36,7 +37,7 @@ export function RobotSetupDialog({
     unit = 'cm',
   ) => (
     <label className="robot-field">
-      {label}
+      {t(label)}
       <input
         className="num-input"
         type="number"
@@ -50,7 +51,7 @@ export function RobotSetupDialog({
   );
   return (
     <Dialog
-      title="Robot setup"
+      title={t('Robot setup')}
       icon="wrench"
       width={480}
       onClose={onClose}
@@ -61,7 +62,7 @@ export function RobotSetupDialog({
             className="btn"
             onClick={() => setRobot(robot.kind === 'car' ? CAR_ROBOT : DEFAULT_ROBOT)}
           >
-            Defaults
+            {t('Defaults')}
           </button>
           <button
             type="button"
@@ -72,24 +73,29 @@ export function RobotSetupDialog({
               onClose();
             }}
           >
-            Save
+            {t('Save')}
           </button>
           <button type="button" className="btn" onClick={onClose}>
-            Cancel
+            {t('Cancel')}
           </button>
         </>
       }
     >
       <div className="robot-setup">
         <p style={{ marginTop: 0 }}>
-          Tell the simulator and the calculator how your robot is built, so turns and distances
-          match the real one.
+          {t(
+            'Tell the simulator and the calculator how your robot is built, so turns and distances match the real one.',
+          )}
         </p>
-        <div className="robot-kinds" role="radiogroup" aria-label="Kind of robot">
+        <div className="robot-kinds" role="radiogroup" aria-label={t('Kind of robot')}>
           {(
             [
-              ['wheels', 'Two-wheel robot', 'Steers by turning its wheels at different speeds.'],
-              ['car', 'Car', 'A motor turns the front wheels; the others drive.'],
+              [
+                'wheels',
+                t('Two-wheel robot'),
+                t('Steers by turning its wheels at different speeds.'),
+              ],
+              ['car', t('Car'), t('A motor turns the front wheels; the others drive.')],
             ] as const
           ).map(([kind, title, text]) => (
             <label key={kind} className={`robot-kind ${robot.kind === kind ? 'active' : ''}`}>
@@ -112,11 +118,11 @@ export function RobotSetupDialog({
         </div>
         {robot.kind === 'car' && (
           <fieldset className="groupbox">
-            <legend>Steering</legend>
+            <legend>{t('Steering')}</legend>
             <label className="robot-field">
-              Steering motor
+              {t('Steering motor')}
               <select
-                aria-label="Steering motor"
+                aria-label={t('Steering motor')}
                 value={robot.steer}
                 onChange={(e) => set('steer', e.target.value as RobotSetup['steer'])}
               >
@@ -125,43 +131,44 @@ export function RobotSetupDialog({
                 ))}
               </select>
             </label>
-            {num('wheelbase', 'Wheelbase (rear to front axle)')}
-            {num('steerLock', 'Motor turn to full lock', 5, '°')}
-            {num('steerAngle', 'Wheel angle at full lock', 1, '°')}
+            {num('wheelbase', mark('Wheelbase (rear to front axle)'))}
+            {num('steerLock', mark('Motor turn to full lock'), 5, '°')}
+            {num('steerAngle', mark('Wheel angle at full lock'), 1, '°')}
             {(robot.steer === robot.left || robot.steer === robot.right) && (
               <p className="notice">
-                <img src={iconUrl('error')} alt="" /> The steering motor also drives a wheel.
+                <img src={iconUrl('error')} alt="" /> {t('The steering motor also drives a wheel.')}
               </p>
             )}
             <p className="sim-muted">
-              At full lock the front wheels hit their end and the steering motor stops, as on a real
-              car. Turning the motor forwards steers right.
+              {t(
+                'At full lock the front wheels hit their end and the steering motor stops, as on a real car. Turning the motor forwards steers right.',
+              )}
             </p>
           </fieldset>
         )}
         <fieldset className="groupbox">
-          <legend>{robot.kind === 'car' ? 'Rear wheels' : 'Wheels'}</legend>
+          <legend>{robot.kind === 'car' ? t('Rear wheels') : t('Wheels')}</legend>
           <label className="robot-field">
-            Wheel
+            {t('Wheel')}
             <select
-              aria-label="Wheel preset"
+              aria-label={t('Wheel preset')}
               value={WHEEL_PRESETS.find(([, d]) => d === robot.wheelDiameter)?.[1] ?? ''}
               onChange={(e) => e.target.value && set('wheelDiameter', Number(e.target.value))}
             >
-              <option value="">Custom</option>
+              <option value="">{t('Custom')}</option>
               {WHEEL_PRESETS.map(([name, d]) => (
                 <option key={name} value={d}>
-                  {name}
+                  {t(name)}
                 </option>
               ))}
             </select>
           </label>
-          {num('wheelDiameter', 'Diameter', 0.1)}
-          {num('track', 'Track (between the wheels)')}
+          {num('wheelDiameter', mark('Diameter'), 0.1)}
+          {num('track', mark('Track (between the wheels)'))}
           <label className="robot-field">
-            Left wheel motor
+            {t('Left wheel motor')}
             <select
-              aria-label="Left wheel motor"
+              aria-label={t('Left wheel motor')}
               value={robot.left}
               onChange={(e) => set('left', e.target.value as RobotSetup['left'])}
             >
@@ -169,9 +176,9 @@ export function RobotSetupDialog({
                 <option key={p}>{p}</option>
               ))}
             </select>
-            right
+            {t('right')}
             <select
-              aria-label="Right wheel motor"
+              aria-label={t('Right wheel motor')}
               value={robot.right}
               onChange={(e) => set('right', e.target.value as RobotSetup['right'])}
             >
@@ -183,15 +190,17 @@ export function RobotSetupDialog({
         </fieldset>
         <fieldset className="groupbox">
           <legend>
-            Sensors (distance in front of the {robot.kind === 'car' ? 'rear axle' : 'wheels'})
+            {robot.kind === 'car'
+              ? t('Sensors (distance in front of the rear axle)')
+              : t('Sensors (distance in front of the wheels)')}
           </legend>
-          {num('lightOffset', 'Light or color sensor')}
-          {num('sonarOffset', 'Ultrasonic sensor')}
-          {num('bumperOffset', 'Touch sensor bumper')}
+          {num('lightOffset', mark('Light or color sensor'))}
+          {num('sonarOffset', mark('Ultrasonic sensor'))}
+          {num('bumperOffset', mark('Touch sensor bumper'))}
         </fieldset>
         <p className="sim-muted">
           <img src={iconUrl('information')} alt="" style={{ width: 12, verticalAlign: -2 }} />{' '}
-          Measure the track from the middle of one tyre to the middle of the other.
+          {t('Measure the track from the middle of one tyre to the middle of the other.')}
         </p>
       </div>
     </Dialog>

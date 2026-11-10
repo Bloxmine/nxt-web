@@ -69,6 +69,9 @@ as profiles you can export and share.
 **Download:** programs compile to `.rxe` files for the stock firmware and upload over USB
 (or Bluetooth, experimental). Without a brick you can save the `.rxe` file.
 
+**Languages:** the interface is in English, Dutch and German (View → Language, or
+automatically from the browser). The user guide is in English for now.
+
 **Works offline:** once loaded, the app can be installed and runs without a network.
 
 **Opens original NXT-G programs:** File → Open accepts `.rbt`

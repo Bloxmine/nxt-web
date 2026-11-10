@@ -1,6 +1,7 @@
 import { decodeRic, decodeRso, fromPcm8, renderRic, ricSize } from '@nxt/media';
 import { useEffect, useRef } from 'react';
 import { iconUrl } from '../lib/icons';
+import { t } from '../lib/i18n';
 
 /** Shows a brick file: plays sounds, draws pictures, prints text. */
 export function FilePreview({ name, bytes }: { name: string; bytes: Uint8Array }) {
@@ -10,7 +11,11 @@ export function FilePreview({ name, bytes }: { name: string; bytes: Uint8Array }
   if (ext === 'txt' || ext === 'log') {
     return <pre className="outline">{new TextDecoder('latin1').decode(bytes).slice(0, 4000)}</pre>;
   }
-  return <p className="sim-muted">{bytes.length} bytes. No preview for this kind of file.</p>;
+  return (
+    <p className="sim-muted">
+      {t('{bytes} bytes. No preview for this kind of file.', { bytes: bytes.length })}
+    </p>
+  );
 }
 
 function SoundPreview({ bytes }: { bytes: Uint8Array }) {
@@ -38,10 +43,14 @@ function SoundPreview({ bytes }: { bytes: Uint8Array }) {
           src.onended = () => void ctx.close();
         }}
       >
-        <img src={iconUrl('sound')} alt="" /> Play
+        <img src={iconUrl('sound')} alt="" /> {t('Play')}
       </button>{' '}
-      {sound.sampleRate} Hz, {seconds.toFixed(2)} s
-      {sound.codec !== 0x100 && ' (compressed; cannot be played here)'}
+      {sound.codec !== 0x100
+        ? t('{rate} Hz, {seconds} s (compressed; cannot be played here)', {
+            rate: sound.sampleRate,
+            seconds: seconds.toFixed(2),
+          })
+        : t('{rate} Hz, {seconds} s', { rate: sound.sampleRate, seconds: seconds.toFixed(2) })}
     </p>
   );
 }
@@ -77,10 +86,14 @@ function PicturePreview({ bytes }: { bytes: Uint8Array }) {
         width={300}
         height={192}
         className="ric-preview"
-        aria-label="Picture preview"
+        aria-label={t('Picture preview')}
       />
       <p className="sim-muted">
-        {width}×{height} pixels, {ops.length} drawing instructions.
+        {t('{width}×{height} pixels, {count} drawing instructions.', {
+          width,
+          height,
+          count: ops.length,
+        })}
       </p>
     </div>
   );

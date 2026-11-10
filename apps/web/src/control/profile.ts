@@ -1,3 +1,4 @@
+import { mark, t } from '../lib/i18n';
 /**
  * Control profiles for the remote control: how the robot steers, what each motor may do,
  * which keys (or gamepad controls) do what, and named sequences of commands.
@@ -156,30 +157,32 @@ export type PresetKey = 'two-wheel' | 'tank' | 'car' | 'empty';
 export const PRESETS: { key: PresetKey; name: string; description: string }[] = [
   {
     key: 'two-wheel',
-    name: 'Two-wheel robot',
-    description: 'Wheels on B and C. Arrow keys or W A S D drive and turn.',
+    name: mark('Two-wheel robot'),
+    description: mark('Wheels on B and C. Arrow keys or W A S D drive and turn.'),
   },
   {
     key: 'tank',
-    name: 'Tank controls',
-    description: 'Each track on its own keys: W/S for the left track, ↑/↓ for the right.',
+    name: mark('Tank controls'),
+    description: mark('Each track on its own keys: W/S for the left track, ↑/↓ for the right.'),
   },
   {
     key: 'car',
-    name: 'Car with a steering motor',
-    description: 'A steering motor (A) turns the front wheels, never past its ends; B and C drive.',
+    name: mark('Car with a steering motor'),
+    description: mark(
+      'A steering motor (A) turns the front wheels, never past its ends; B and C drive.',
+    ),
   },
-  { key: 'empty', name: 'Empty', description: 'No keys yet; build your own.' },
+  { key: 'empty', name: mark('Empty'), description: mark('No keys yet; build your own.') },
 ];
 
 /** A new profile from a preset. */
 export function createProfile(preset: PresetKey, name?: string): Profile {
   const base: Profile = {
     id: newId('p'),
-    name: name ?? PRESETS.find((p) => p.key === preset)!.name,
+    name: name ?? t(PRESETS.find((p) => p.key === preset)!.name),
     steering: { kind: 'differential', left: 1, right: 2, sharpness: 50 },
     speed: 60,
-    motors: [defaultMotor(), defaultMotor('Left wheel'), defaultMotor('Right wheel')],
+    motors: [defaultMotor(), defaultMotor(t('Left wheel')), defaultMotor(t('Right wheel'))],
     bindings: [],
     sequences: [],
   };
@@ -189,7 +192,7 @@ export function createProfile(preset: PresetKey, name?: string): Profile {
     case 'tank':
       return {
         ...base,
-        motors: [defaultMotor(), defaultMotor('Left track'), defaultMotor('Right track')],
+        motors: [defaultMotor(), defaultMotor(t('Left track')), defaultMotor(t('Right track'))],
         bindings: [
           bind(['KeyW'], { kind: 'track', side: 'left', direction: 1 }),
           bind(['KeyS'], { kind: 'track', side: 'left', direction: -1 }),
@@ -211,9 +214,9 @@ export function createProfile(preset: PresetKey, name?: string): Profile {
         },
         speed: 75,
         motors: [
-          { ...defaultMotor('Steering'), maxPower: 40 },
-          defaultMotor('Drive'),
-          defaultMotor('Drive'),
+          { ...defaultMotor(t('Steering')), maxPower: 40 },
+          defaultMotor(t('Drive')),
+          defaultMotor(t('Drive')),
         ],
         bindings: [...driveKeys(), ...commonKeys()],
       };
@@ -409,11 +412,11 @@ export function readProfile(v: unknown): Profile | null {
 export function steeringRoles(s: Steering): Map<Port, string> {
   const roles = new Map<Port, string>();
   if (s.kind === 'differential') {
-    roles.set(s.left, 'left wheel');
-    roles.set(s.right, 'right wheel');
+    roles.set(s.left, t('left wheel'));
+    roles.set(s.right, t('right wheel'));
   } else if (s.kind === 'car') {
-    for (const p of s.drive) roles.set(p, 'drive');
-    roles.set(s.steer, 'steering');
+    for (const p of s.drive) roles.set(p, t('drive'));
+    roles.set(s.steer, t('steering'));
   }
   return roles;
 }
@@ -437,35 +440,44 @@ export function describeAction(a: Action, profile: Profile): string {
     const name = profile.motors[p].name;
     return name ? `${PORT_NAMES[p]} (${name})` : PORT_NAMES[p];
   };
+  const car = profile.steering.kind === 'car';
   switch (a.kind) {
     case 'drive':
       return {
-        forward: 'Drive forward',
-        backward: 'Drive backward',
-        left: profile.steering.kind === 'car' ? 'Steer left' : 'Turn left',
-        right: profile.steering.kind === 'car' ? 'Steer right' : 'Turn right',
+        forward: t('Drive forward'),
+        backward: t('Drive backward'),
+        left: car ? t('Steer left') : t('Turn left'),
+        right: car ? t('Steer right') : t('Turn right'),
       }[a.direction];
     case 'track':
-      return `${a.side === 'left' ? 'Left' : 'Right'} track ${a.direction > 0 ? 'forward' : 'backward'}`;
+      return a.side === 'left'
+        ? a.direction > 0
+          ? t('Left track forward')
+          : t('Left track backward')
+        : a.direction > 0
+          ? t('Right track forward')
+          : t('Right track backward');
     case 'motor':
-      return `${a.toggle ? 'Switch on/off' : 'Run'} motor ${port(a.port)} at ${a.power}%`;
+      return a.toggle
+        ? t('Switch on/off motor {port} at {power}%', { port: port(a.port), power: a.power })
+        : t('Run motor {port} at {power}%', { port: port(a.port), power: a.power });
     case 'position':
-      return `Turn motor ${port(a.port)} to ${a.degrees}°`;
+      return t('Turn motor {port} to {degrees}°', { port: port(a.port), degrees: a.degrees });
     case 'sequence': {
-      const name = profile.sequences.find((s) => s.id === a.sequence)?.name ?? '(missing)';
-      return `${a.whileHeld ? 'Repeat while held' : 'Run'}: ${name}`;
+      const name = profile.sequences.find((s) => s.id === a.sequence)?.name ?? t('(missing)');
+      return a.whileHeld ? t('Repeat while held: {name}', { name }) : t('Run: {name}', { name });
     }
     case 'speed':
       return {
-        set: `Speed ${a.value}%`,
-        up: `Faster (+${a.value}%)`,
-        down: `Slower (−${a.value}%)`,
-        boost: `Boost to ${a.value}% while held`,
+        set: t('Speed {value}%', { value: a.value }),
+        up: t('Faster (+{value}%)', { value: a.value }),
+        down: t('Slower (−{value}%)', { value: a.value }),
+        boost: t('Boost to {value}% while held', { value: a.value }),
       }[a.mode];
     case 'tone':
-      return `Horn (${a.frequency} Hz)`;
+      return t('Horn ({frequency} Hz)', { frequency: a.frequency });
     case 'stop':
-      return 'Stop everything';
+      return t('Stop everything');
   }
 }
 
@@ -473,21 +485,26 @@ export function describeAction(a: Action, profile: Profile): string {
 export function describeStep(s: Step): string {
   const ports = (ps: Port[]) => (ps.length ? ps.map((p) => PORT_NAMES[p]).join('+') : '—');
   switch (s.kind) {
-    case 'run':
-      return `Motor ${ports(s.ports)} at ${s.power}% ${
-        s.amount.unit === 'start'
-          ? '(keep going)'
-          : s.amount.unit === 'seconds'
-            ? `for ${s.amount.value} s`
-            : `for ${s.amount.value}°`
-      }`;
+    case 'run': {
+      const v = { ports: ports(s.ports), power: s.power, amount: s.amount.value };
+      return s.amount.unit === 'start'
+        ? t('Motor {ports} at {power}% (keep going)', v)
+        : s.amount.unit === 'seconds'
+          ? t('Motor {ports} at {power}% for {amount} s', v)
+          : t('Motor {ports} at {power}% for {amount}°', v);
+    }
     case 'position':
-      return `Motor ${PORT_NAMES[s.port]} to ${s.degrees}°`;
+      return t('Motor {port} to {degrees}°', { port: PORT_NAMES[s.port], degrees: s.degrees });
     case 'stop':
-      return `Stop ${ports(s.ports)} (${s.brake ? 'brake' : 'coast'})`;
+      return s.brake
+        ? t('Stop {ports} (brake)', { ports: ports(s.ports) })
+        : t('Stop {ports} (coast)', { ports: ports(s.ports) });
     case 'wait':
-      return `Wait ${s.seconds} s`;
+      return t('Wait {seconds} s', { seconds: s.seconds });
     case 'tone':
-      return `Tone ${s.frequency} Hz for ${s.seconds} s`;
+      return t('Tone {frequency} Hz for {seconds} s', {
+        frequency: s.frequency,
+        seconds: s.seconds,
+      });
   }
 }

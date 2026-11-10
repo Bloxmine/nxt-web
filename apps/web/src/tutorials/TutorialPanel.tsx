@@ -5,6 +5,7 @@ import { useEditor } from '../editor/EditorContext';
 import { iconUrl } from '../lib/icons';
 import { useSimulator } from '../sim/SimulatorContext';
 import { TUTORIALS, type Tutorial } from './content';
+import { t } from '../lib/i18n';
 
 const KEY = 'nxt-web-studio:tutorials';
 
@@ -52,24 +53,28 @@ export function TutorialPicker({
 }) {
   const progress = loadProgress();
   return (
-    <Dialog title="Tutorials" icon="help" width={520} onClose={onClose}>
+    <Dialog title={t('Tutorials')} icon="help" width={520} onClose={onClose}>
       <p style={{ marginTop: 0 }}>
-        Step-by-step lessons. Each step checks your program (and the simulator) and ticks itself off
-        when it is done.
+        {t(
+          'Step-by-step lessons. Each step checks your program (and the simulator) and ticks itself off when it is done.',
+        )}
       </p>
       <ul className="pick-list tutorials">
-        {TUTORIALS.map((t) => {
-          const reached = progress[t.key] ?? 0;
-          const done = reached >= t.steps.length - 1;
+        {TUTORIALS.map((tut) => {
+          const reached = progress[tut.key] ?? 0;
+          const done = reached >= tut.steps.length - 1;
           return (
-            <li key={t.key} onClick={() => onStart(t, done ? 0 : reached)}>
+            <li key={tut.key} onClick={() => onStart(tut, done ? 0 : reached)}>
               <img src={iconUrl(done ? 'tick' : 'star')} alt="" />
-              <strong>{t.title}</strong>
+              <strong>{tut.title}</strong>
               <span>
-                {t.summary} · {t.level} · {done ? 'done' : `${reached}/${t.steps.length} steps`}
+                {tut.summary} · {tut.level} ·{' '}
+                {done
+                  ? t('done')
+                  : t('{reached}/{length} steps', { reached: reached, length: tut.steps.length })}
               </span>
               <button type="button" className="btn" style={{ minWidth: 0 }}>
-                {done ? 'Again' : reached > 0 ? 'Continue' : 'Start'}
+                {done ? t('Again') : reached > 0 ? t('Continue') : t('Start')}
               </button>
             </li>
           );
@@ -116,18 +121,18 @@ export function TutorialPanel({
   };
 
   return (
-    <aside className="tutorial" aria-label={`Tutorial: ${tutorial.title}`}>
+    <aside className="tutorial" aria-label={t('Tutorial: {title}', { title: tutorial.title })}>
       <div className="title-bar">
         <img src={iconUrl('help')} alt="" />
         {tutorial.title}
         <span className="doc">
-          — step {index + 1} of {tutorial.steps.length}
+          {t('— step {n} of {count}', { n: index + 1, count: tutorial.steps.length })}
         </span>
         <button
           type="button"
           className="dialog-close"
           style={{ marginLeft: 'auto' }}
-          aria-label="Close tutorial"
+          aria-label={t('Close tutorial')}
           onClick={onClose}
         >
           ×
@@ -148,17 +153,17 @@ export function TutorialPanel({
         {step.check && (
           <p className={`tutorial-status ${done ? 'done' : ''}`} role="status">
             <img src={iconUrl(done ? 'tick' : 'hourglass')} alt="" />
-            {done ? 'Done!' : 'Waiting for you…'}
+            {done ? t('Done!') : t('Waiting for you…')}
           </p>
         )}
       </div>
       <div className="tutorial-actions">
         <button type="button" className="btn" disabled={index === 0} onClick={() => go(index - 1)}>
-          Back
+          {t('Back')}
         </button>
         {step.hint && !done && (
           <button type="button" className="btn" onClick={() => setShowHint(true)}>
-            Hint
+            {t('Hint')}
           </button>
         )}
         {mat && (
@@ -170,7 +175,7 @@ export function TutorialPanel({
               sim.setOpen(true);
             }}
           >
-            <img src={iconUrl('map')} alt="" /> Use the {mat.name} mat
+            <img src={iconUrl('map')} alt="" /> {t('Use the {name} mat', { name: t(mat.name) })}
           </button>
         )}
         <span style={{ flex: 1 }} />
@@ -183,16 +188,16 @@ export function TutorialPanel({
               onClose();
             }}
           >
-            Finish
+            {t('Finish')}
           </button>
         ) : (
           <button
             type="button"
             className={`btn ${done ? 'primary glow' : ''}`}
             onClick={() => go(index + 1)}
-            title={done ? 'Next step' : 'You can skip ahead, but this step is not done yet'}
+            title={done ? t('Next step') : t('You can skip ahead, but this step is not done yet')}
           >
-            Next
+            {t('Next')}
           </button>
         )}
       </div>

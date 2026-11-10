@@ -10,6 +10,7 @@ import { drawLcd } from '../sim/draw';
 import { pickFile, saveFile } from './convert';
 import { fitSize, toMono } from './frames';
 import * as pic from './picture';
+import { mark, t, tx } from '../lib/i18n';
 
 /** Frames decoded from the file, at its own size. */
 interface Source {
@@ -22,9 +23,9 @@ interface Source {
 }
 
 const SIZES = {
-  full: { label: 'Whole screen (100 × 64)', box: [100, 64] },
-  half: { label: 'Half (50 × 32)', box: [50, 32] },
-  small: { label: 'Small (32 × 24)', box: [32, 24] },
+  full: { label: mark('Whole screen (100 × 64)'), box: [100, 64] },
+  half: { label: mark('Half (50 × 32)'), box: [50, 32] },
+  small: { label: mark('Small (32 × 24)'), box: [32, 24] },
 } as const;
 
 /** Frames read from a file at most (before skipping and the frame limit). */
@@ -122,7 +123,7 @@ export function GifAnimator({
   const open = async () => {
     const file = await pickFile('image/gif,image/webp,image/png');
     if (!file) return;
-    setBusy('Reading the frames…');
+    setBusy(t('Reading the frames…'));
     setMessage(null);
     try {
       const next = await decode(file);
@@ -140,13 +141,13 @@ export function GifAnimator({
       if (next.firstOnly) {
         setMessage({
           error: true,
-          text: 'This browser can only read the first frame. Use Chrome or Edge.',
+          text: t('This browser can only read the first frame. Use Chrome or Edge.'),
         });
       }
     } catch (e) {
       setMessage({
         error: true,
-        text: e instanceof Error ? e.message : 'This file could not be read.',
+        text: e instanceof Error ? e.message : t('This file could not be read.'),
       });
     } finally {
       setBusy(null);
@@ -206,11 +207,20 @@ export function GifAnimator({
     setMessage(null);
     try {
       for (const [i, f] of files.entries()) {
-        setBusy(`Sending ${f.name} (${i + 1} of ${files.length})…`);
+        setBusy(
+          t('Sending {name} ({n} of {length})…', {
+            name: f.name,
+            n: i + 1,
+            length: files.length,
+          }),
+        );
         await brick.client.uploadFile(f.name, f.bytes);
       }
       await remember();
-      setMessage({ error: false, text: `${files.length} pictures are on the brick.` });
+      setMessage({
+        error: false,
+        text: t('{length} pictures are on the brick.', { length: files.length }),
+      });
     } catch (e) {
       setMessage({ error: true, text: friendlyError(e) ?? String(e) });
     } finally {
@@ -231,7 +241,7 @@ export function GifAnimator({
       min={min}
       max={max}
       value={value}
-      aria-label={label}
+      aria-label={t(label)}
       onChange={(e) => {
         const v = e.target.valueAsNumber;
         if (v >= min && v <= max) set(v);
@@ -241,7 +251,7 @@ export function GifAnimator({
 
   return (
     <Dialog
-      title="Animation from GIF"
+      title={t('Animation from GIF')}
       icon="images"
       width={820}
       onClose={onClose}
@@ -254,7 +264,7 @@ export function GifAnimator({
               style={{ marginRight: 'auto' }}
               onClick={() => void open()}
             >
-              Open GIF…
+              {t('Open GIF…')}
             </button>
           )}
           <button
@@ -266,22 +276,22 @@ export function GifAnimator({
               void remember();
             }}
           >
-            Save frames (.zip)…
+            {t('Save frames (.zip)…')}
           </button>
           <button
             type="button"
             className="btn"
             disabled={files.length === 0 || !brick.client || busy !== null}
-            title={brick.client ? undefined : 'Connect a brick first'}
+            title={brick.client ? undefined : t('Connect a brick first')}
             onClick={() => void send()}
           >
-            <img src={iconUrl('page_white_put')} alt="" /> Send to brick
+            <img src={iconUrl('page_white_put')} alt="" /> {t('Send to brick')}
           </button>
           <button
             type="button"
             className="btn primary"
             disabled={files.length === 0 || busy !== null}
-            title="Open a new program that plays these frames"
+            title={t('Open a new program that plays these frames')}
             onClick={() => {
               void remember();
               onMakeProgram(
@@ -295,10 +305,10 @@ export function GifAnimator({
               );
             }}
           >
-            <img src={iconUrl('bricks')} alt="" /> Make a program
+            <img src={iconUrl('bricks')} alt="" /> {t('Make a program')}
           </button>
           <button type="button" className="btn" onClick={onClose}>
-            Close
+            {t('Close')}
           </button>
         </>
       }
@@ -306,11 +316,13 @@ export function GifAnimator({
       {!source ? (
         <div className="gif-empty">
           <p>
-            Open an animated GIF. Each frame becomes a black-and-white picture for the brick&apos;s
-            screen, and <strong>Make a program</strong> builds a loop that shows them one by one.
+            {tx(
+              "Open an animated GIF. Each frame becomes a black-and-white picture for the brick's screen, and {make} builds a loop that shows them one by one.",
+              { make: <strong>{t('Make a program')}</strong> },
+            )}
           </p>
           <button type="button" className="btn primary" onClick={() => void open()}>
-            <img src={iconUrl('images')} alt="" /> Open GIF…
+            <img src={iconUrl('images')} alt="" /> {t('Open GIF…')}
           </button>
           {busy && <p className="sim-muted">{busy}</p>}
         </div>
@@ -318,32 +330,37 @@ export function GifAnimator({
         <div className="gif-animator">
           <div className="gif-preview">
             <div className="sim-lcd-frame">
-              <canvas ref={lcd} width={300} height={192} aria-label="Animation preview" />
+              <canvas ref={lcd} width={300} height={192} aria-label={t('Animation preview')} />
             </div>
             <p className="sim-muted">
-              {source.name}: {source.frames.length} frames, using {kept.length}. {width} × {height}{' '}
-              pixels.
+              {t('{name}: {frames} frames, using {kept}. {width} × {height} pixels.', {
+                name: source.name,
+                frames: source.frames.length,
+                kept: kept.length,
+                width,
+                height,
+              })}
             </p>
           </div>
           <div className="gif-settings">
             <label className="robot-field">
-              Size
+              {t('Size')}
               <select value={size} onChange={(e) => setSize(e.target.value as keyof typeof SIZES)}>
                 {Object.entries(SIZES).map(([k, v]) => (
                   <option key={k} value={k}>
-                    {v.label}
+                    {t(v.label)}
                   </option>
                 ))}
               </select>
             </label>
             <label className="robot-field">
-              Darkness
+              {t('Darkness')}
               <input
                 type="range"
                 min={20}
                 max={235}
                 value={threshold}
-                aria-label="Threshold"
+                aria-label={t('Threshold')}
                 onChange={(e) => setThreshold(Number(e.target.value))}
               />
             </label>
@@ -353,7 +370,7 @@ export function GifAnimator({
                 checked={dither}
                 onChange={(e) => setDither(e.target.checked)}
               />
-              Dither (for photos and shading)
+              {t('Dither (for photos and shading)')}
             </label>
             <label className="robot-field">
               <input
@@ -361,50 +378,54 @@ export function GifAnimator({
                 checked={invert}
                 onChange={(e) => setInvert(e.target.checked)}
               />
-              Swap black and white
+              {t('Swap black and white')}
             </label>
             <label className="robot-field">
-              Use every {num(step, setStep, 'Use every Nth frame', 1, 10)} frame, at most{' '}
-              {num(maxFrames, setMaxFrames, 'Most frames', 1, 40)}
+              {tx('Use every {step} frame, at most {frames}', {
+                step: num(step, setStep, mark('Use every Nth frame'), 1, 10),
+                frames: num(maxFrames, setMaxFrames, mark('Most frames'), 1, 40),
+              })}
             </label>
             <label className="robot-field">
-              Each frame {num(msPerFrame, setMsPerFrame, 'Milliseconds per frame', 20, 5000)} ms
+              {tx('Each frame {ms} ms', {
+                ms: num(msPerFrame, setMsPerFrame, mark('Milliseconds per frame'), 20, 5000),
+              })}
             </label>
             <label className="robot-field">
-              Play
+              {t('Play')}
               <select value={repeat} onChange={(e) => setRepeat(Number(e.target.value))}>
-                <option value={0}>forever</option>
+                <option value={0}>{t('forever')}</option>
                 {[1, 2, 3, 5, 10].map((n) => (
                   <option key={n} value={n}>
-                    {n} {n === 1 ? 'time' : 'times'}
+                    {n} {n === 1 ? t('time') : t('times')}
                   </option>
                 ))}
               </select>
             </label>
             <label className="robot-field">
-              File names
+              {t('File names')}
               <input
                 className="text-input"
                 value={prefix}
                 maxLength={13}
-                aria-label="File name prefix"
+                aria-label={t('File name prefix')}
                 onChange={(e) => setPrefix(e.target.value)}
               />
             </label>
             <p className="sim-muted">
               {names[0] ?? ''}
               {names.length > 1 ? ` … ${names[names.length - 1]}` : ''} ·{' '}
-              {(totalBytes / 1024).toFixed(1)} KB
+              {(totalBytes / 1024).toFixed(1)} {t('KB')}
               {freeFlash !== undefined &&
-                `; the brick has ${(freeFlash / 1024).toFixed(0)} KB free`}
+                '; ' + t('the brick has {free} KB free', { free: (freeFlash / 1024).toFixed(0) })}
             </p>
             {freeFlash !== undefined && totalBytes > freeFlash && (
               <p className="notice error">
-                Too big for the brick: use fewer frames or a smaller size, or delete files.
+                {t('Too big for the brick: use fewer frames or a smaller size, or delete files.')}
               </p>
             )}
           </div>
-          <div className="gif-strip" role="list" aria-label="Frames (click to leave one out)">
+          <div className="gif-strip" role="list" aria-label={t('Frames (click to leave one out)')}>
             {frames.map((f, i) => (
               <button
                 key={i}
@@ -413,8 +434,8 @@ export function GifAnimator({
                 className={skipped.has(i) ? 'skipped' : ''}
                 title={
                   skipped.has(i)
-                    ? 'Left out: click to use it again'
-                    : 'Click to leave this frame out'
+                    ? t('Left out: click to use it again')
+                    : t('Click to leave this frame out')
                 }
                 onClick={() =>
                   setSkipped((s) => {

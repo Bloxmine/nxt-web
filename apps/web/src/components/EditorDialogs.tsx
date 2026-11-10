@@ -6,7 +6,6 @@ import {
   PALETTE,
   roots,
   walk,
-  labelOf,
   type Block,
   type Program,
 } from '@nxt/blocks';
@@ -16,6 +15,7 @@ import { iconUrl } from '../lib/icons';
 import { searchProgram, type SearchHit } from '../lib/search';
 import { deleteVersion, listVersions, saveVersion, type SavedVersion } from '../lib/versions';
 import { Dialog } from './Dialog';
+import { blockName, mark, t, translateMessage } from '../lib/i18n';
 
 /** Opens the hit's tab, selects its block and scrolls it into view. */
 function useReveal() {
@@ -47,13 +47,13 @@ export function SearchDialog({ onClose }: { onClose(): void }) {
     h.kind === 'variable' ? 'tag_red' : h.kind === 'comment' ? 'comment' : 'brick';
 
   return (
-    <Dialog title="Find" icon="magnifier_zoom_in" width={460} onClose={onClose}>
+    <Dialog title={t('Find')} icon="magnifier_zoom_in" width={460} onClose={onClose}>
       <input
         className="text-input"
         style={{ width: '100%' }}
         autoFocus
-        placeholder="Block, setting, variable or comment"
-        aria-label="Search the program"
+        placeholder={t('Block, setting, variable or comment')}
+        aria-label={t('Search the program')}
         value={query}
         onChange={(e) => {
           setQuery(e.target.value);
@@ -67,7 +67,7 @@ export function SearchDialog({ onClose }: { onClose(): void }) {
           e.preventDefault();
         }}
       />
-      <ul className="pick-list" role="listbox" aria-label="Results">
+      <ul className="pick-list" role="listbox" aria-label={t('Results')}>
         {hits.map((h, i) => (
           <li
             key={`${h.kind}${h.blockId ?? ''}${h.title}${i}`}
@@ -81,9 +81,9 @@ export function SearchDialog({ onClose }: { onClose(): void }) {
             <span>{h.detail}</span>
           </li>
         ))}
-        {query.trim() && hits.length === 0 && <li className="empty">Nothing found.</li>}
+        {query.trim() && hits.length === 0 && <li className="empty">{t('Nothing found.')}</li>}
         {!query.trim() && (
-          <li className="empty">Type to search blocks, settings, variables and comments.</li>
+          <li className="empty">{t('Type to search blocks, settings, variables and comments.')}</li>
         )}
       </ul>
     </Dialog>
@@ -107,7 +107,9 @@ export function InsertDialog({
     .map((k) => PALETTE[k])
     .filter((e): e is NonNullable<typeof e> => !!e)
     .filter((e) =>
-      `${e.label} ${e.category} ${e.help}`.toLowerCase().includes(query.trim().toLowerCase()),
+      `${e.label} ${t(e.label)} ${e.category} ${e.help} ${t(e.help)}`
+        .toLowerCase()
+        .includes(query.trim().toLowerCase()),
     );
   const choose = (i: number) => {
     const entry = entries[i];
@@ -116,16 +118,16 @@ export function InsertDialog({
     onClose();
   };
   return (
-    <Dialog title="Insert block" icon="brick_add" width={460} onClose={onClose}>
+    <Dialog title={t('Insert block')} icon="brick_add" width={460} onClose={onClose}>
       <p style={{ marginTop: 0 }}>
-        The block goes after the selected block (or at the end of the beam).
+        {t('The block goes after the selected block (or at the end of the beam).')}
       </p>
       <input
         className="text-input"
         style={{ width: '100%' }}
         autoFocus
-        aria-label="Block name"
-        placeholder="Move, Wait, Loop…"
+        aria-label={t('Block name')}
+        placeholder={t('Move, Wait, Loop…')}
         value={query}
         onChange={(e) => {
           setQuery(e.target.value);
@@ -139,7 +141,7 @@ export function InsertDialog({
           e.preventDefault();
         }}
       />
-      <ul className="pick-list" role="listbox" aria-label="Blocks">
+      <ul className="pick-list" role="listbox" aria-label={t('Blocks')}>
         {entries.map((e, i) => (
           <li
             key={e.key}
@@ -149,7 +151,7 @@ export function InsertDialog({
             onClick={() => choose(i)}
           >
             <img src={iconUrl(e.icon)} alt="" />
-            <strong>{e.label}</strong>
+            <strong>{t(e.label)}</strong>
             <span>{e.help}</span>
           </li>
         ))}
@@ -167,7 +169,7 @@ function plugList(program: Program, side: 'in' | 'out') {
         if (side === 'out' ? p.output : p.input) {
           list.push({
             value: `${b.id}:${p.name}`,
-            label: `${labelOf(b)} › ${p.label}`,
+            label: t('{v1} › {label}', { v1: blockName(b), label: t(p.label) }),
             type: p.type,
           });
         }
@@ -195,7 +197,7 @@ export function WireDialog({ onClose }: { onClose(): void }) {
   };
   return (
     <Dialog
-      title="Connect a data wire"
+      title={t('Connect a data wire')}
       icon="connect"
       width={480}
       onClose={onClose}
@@ -219,30 +221,30 @@ export function WireDialog({ onClose }: { onClose(): void }) {
               }
             }}
           >
-            Connect
+            {t('Connect')}
           </button>
           <button type="button" className="btn" onClick={onClose}>
-            Cancel
+            {t('Cancel')}
           </button>
         </>
       }
     >
       <div className="field">
-        <label htmlFor="wire-from">From (output)</label>
+        <label htmlFor="wire-from">{t('From (output)')}</label>
         <select id="wire-from" value={from} onChange={(e) => setFrom(e.target.value)}>
           {outputs.map((o) => (
             <option key={o.value} value={o.value}>
-              {o.label} ({o.type})
+              {t(o.label)} ({t(o.type)})
             </option>
           ))}
         </select>
       </div>
       <div className="field">
-        <label htmlFor="wire-to">To (input)</label>
+        <label htmlFor="wire-to">{t('To (input)')}</label>
         <select id="wire-to" value={to} onChange={(e) => setTo(e.target.value)}>
           {inputs.map((o) => (
             <option key={o.value} value={o.value}>
-              {o.label} ({o.type})
+              {t(o.label)} ({t(o.type)})
             </option>
           ))}
         </select>
@@ -279,21 +281,21 @@ export function HistoryDialog({ onClose }: { onClose(): void }) {
   };
   return (
     <Dialog
-      title="History"
+      title={t('History')}
       icon="clock"
       width={480}
       onClose={onClose}
       footer={
         <button type="button" className="btn" onClick={onClose}>
-          Close
+          {t('Close')}
         </button>
       }
     >
       <div className="dialog-tabs" role="tablist">
         {(
           [
-            ['undo', 'Undo history'],
-            ['versions', 'Saved versions'],
+            ['undo', t('Undo history')],
+            ['versions', t('Saved versions')],
           ] as const
         ).map(([key, label]) => (
           <button
@@ -310,7 +312,7 @@ export function HistoryDialog({ onClose }: { onClose(): void }) {
       </div>
       <div className="panel" role="tabpanel">
         {tab === 'undo' ? (
-          <ul className="pick-list history" aria-label="Undo steps, oldest first">
+          <ul className="pick-list history" aria-label={t('Undo steps, oldest first')}>
             {steps.map((s, i) => (
               <li
                 key={i}
@@ -319,55 +321,57 @@ export function HistoryDialog({ onClose }: { onClose(): void }) {
                 onClick={() => s.offset !== 0 && dispatch({ type: 'travel', steps: s.offset })}
               >
                 <img src={iconUrl(s.offset > 0 ? 'arrow_redo' : 'arrow_undo')} alt="" />
-                <strong>{s.label}</strong>
-                {s.offset === 0 && <span>current</span>}
+                <strong>{translateMessage(s.label)}</strong>
+                {s.offset === 0 && <span>{t('current')}</span>}
               </li>
             ))}
           </ul>
         ) : (
           <>
             <p style={{ marginTop: 0 }}>
-              Copies are kept in this browser when you open or save a program and every few minutes
-              while you work (the newest 30).
+              {t(
+                'Copies are kept in this browser when you open or save a program and every few minutes while you work (the newest 30).',
+              )}
             </p>
             <button
               type="button"
               className="btn"
               onClick={() =>
-                void saveVersion(state.program, 'Saved by hand')
+                void saveVersion(state.program, mark('Saved by hand'))
                   .then(listVersions)
                   .then(setVersions)
               }
             >
-              <img src={iconUrl('diskette')} alt="" /> Keep a copy now
+              <img src={iconUrl('diskette')} alt="" /> {t('Keep a copy now')}
             </button>
-            <ul className="pick-list" aria-label="Saved versions, newest first">
-              {versions === null && <li className="empty">Loading…</li>}
-              {versions?.length === 0 && <li className="empty">No saved versions yet.</li>}
+            <ul className="pick-list" aria-label={t('Saved versions, newest first')}>
+              {versions === null && <li className="empty">{t('Loading…')}</li>}
+              {versions?.length === 0 && <li className="empty">{t('No saved versions yet.')}</li>}
               {versions?.map((v) => (
                 <li key={v.at}>
                   <img src={iconUrl('clock')} alt="" />
                   <strong>{v.program.name}</strong>
                   <span>
-                    {new Date(v.at).toLocaleString()} · {v.reason} · {count(v.program)} blocks
+                    {new Date(v.at).toLocaleString()} · {translateMessage(v.reason)} ·{' '}
+                    {t('{count} blocks', { count: count(v.program) })}
                   </span>
                   <button
                     type="button"
                     className="btn"
                     style={{ minWidth: 0 }}
                     onClick={() => {
-                      void saveVersion(state.program, 'Before restoring an older version');
+                      void saveVersion(state.program, mark('Before restoring an older version'));
                       dispatch({ type: 'edit', update: () => v.program });
                       onClose();
                     }}
                   >
-                    Restore
+                    {t('Restore')}
                   </button>
                   <button
                     type="button"
                     className="btn"
                     style={{ minWidth: 0 }}
-                    aria-label="Delete this version"
+                    aria-label={t('Delete this version')}
                     onClick={() => void deleteVersion(v.at).then(setVersions)}
                   >
                     ×

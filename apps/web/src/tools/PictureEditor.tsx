@@ -6,18 +6,19 @@ import { iconUrl } from '../lib/icons';
 import { rememberMedia } from '../lib/media';
 import { brickFileName, imageToRic, pickFile, saveFile } from './convert';
 import * as pic from './picture';
+import { t, mark } from '../lib/i18n';
 
 type Tool = 'pencil' | 'eraser' | 'line' | 'rect' | 'box' | 'ellipse' | 'fill' | 'text';
 
 const TOOLS: [Tool, string, string][] = [
-  ['pencil', 'pencil', 'Pencil'],
-  ['eraser', 'draw_eraser', 'Eraser'],
-  ['line', 'draw_line', 'Line'],
-  ['rect', 'shape_square', 'Rectangle'],
-  ['box', 'draw_points', 'Filled rectangle'],
-  ['ellipse', 'draw_ellipse', 'Ellipse'],
-  ['fill', 'paintcan', 'Fill'],
-  ['text', 'text_large_cap', 'Text (in the brick’s font)'],
+  ['pencil', 'pencil', mark('Pencil')],
+  ['eraser', 'draw_eraser', mark('Eraser')],
+  ['line', 'draw_line', mark('Line')],
+  ['rect', 'shape_square', mark('Rectangle')],
+  ['box', 'draw_points', mark('Filled rectangle')],
+  ['ellipse', 'draw_ellipse', mark('Ellipse')],
+  ['fill', 'paintcan', mark('Fill')],
+  ['text', 'text_large_cap', mark('Text (in the brick’s font)')],
 ];
 
 /** Screen pixels per picture pixel. */
@@ -182,7 +183,7 @@ export function PictureEditor({ onClose }: { onClose(): void }) {
     } catch (e) {
       setMessage({
         error: true,
-        text: e instanceof Error ? e.message : 'This file is not a picture.',
+        text: e instanceof Error ? e.message : t('This file is not a picture.'),
       });
     }
   }
@@ -195,7 +196,7 @@ export function PictureEditor({ onClose }: { onClose(): void }) {
       void rememberMedia(fileName, data);
       setMessage({
         error: false,
-        text: `${fileName} is on the brick. Pick it in a Display block.`,
+        text: t('{fileName} is on the brick. Pick it in a Display block.', { fileName: fileName }),
       });
     } catch (e) {
       setMessage({ error: true, text: friendlyError(e) ?? String(e) });
@@ -227,7 +228,7 @@ export function PictureEditor({ onClose }: { onClose(): void }) {
         min={1}
         max={max}
         defaultValue={bitmap[key]}
-        aria-label={key === 'width' ? 'Width' : 'Height'}
+        aria-label={key === 'width' ? t('Width') : t('Height')}
         onBlur={(e) => apply(e.currentTarget)}
         onKeyDown={(e) => e.key === 'Enter' && apply(e.currentTarget)}
       />
@@ -236,7 +237,7 @@ export function PictureEditor({ onClose }: { onClose(): void }) {
 
   return (
     <Dialog
-      title="Picture editor"
+      title={t('Picture editor')}
       icon="picture_edit"
       width={860}
       onClose={onClose}
@@ -248,7 +249,7 @@ export function PictureEditor({ onClose }: { onClose(): void }) {
             style={{ marginRight: 'auto' }}
             onClick={() => void open()}
           >
-            Open…
+            {t('Open…')}
           </button>
           <button
             type="button"
@@ -259,19 +260,19 @@ export function PictureEditor({ onClose }: { onClose(): void }) {
               void rememberMedia(fileName, data);
             }}
           >
-            Save .ric…
+            {t('Save .ric…')}
           </button>
           <button
             type="button"
             className="btn primary"
             disabled={!brick.client}
-            title={brick.client ? undefined : 'Connect a brick first'}
+            title={brick.client ? undefined : t('Connect a brick first')}
             onClick={() => void upload()}
           >
-            <img src={iconUrl('page_white_put')} alt="" /> Send to brick
+            <img src={iconUrl('page_white_put')} alt="" /> {t('Send to brick')}
           </button>
           <button type="button" className="btn" onClick={onClose}>
-            Close
+            {t('Close')}
           </button>
         </>
       }
@@ -285,16 +286,16 @@ export function PictureEditor({ onClose }: { onClose(): void }) {
           }
         }}
       >
-        <div className="mat-tools" role="toolbar" aria-label="Drawing tools">
-          {TOOLS.map(([t, icon, title]) => (
+        <div className="mat-tools" role="toolbar" aria-label={t('Drawing tools')}>
+          {TOOLS.map(([key, icon, title]) => (
             <button
-              key={t}
+              key={key}
               type="button"
-              className={`tool-btn ${tool === t ? 'pressed' : ''}`}
-              aria-pressed={tool === t}
-              title={title}
-              aria-label={title}
-              onClick={() => setTool(t)}
+              className={`tool-btn ${tool === key ? 'pressed' : ''}`}
+              aria-pressed={tool === key}
+              title={t(title)}
+              aria-label={t(title)}
+              onClick={() => setTool(key)}
             >
               <img src={iconUrl(icon)} alt="" />
             </button>
@@ -303,8 +304,8 @@ export function PictureEditor({ onClose }: { onClose(): void }) {
           <button
             type="button"
             className="tool-btn"
-            title="Undo (Ctrl+Z)"
-            aria-label="Undo"
+            title={t('Undo (Ctrl+Z)')}
+            aria-label={t('Undo')}
             disabled={history.length === 0}
             onClick={undo}
           >
@@ -317,7 +318,10 @@ export function PictureEditor({ onClose }: { onClose(): void }) {
             width={bitmap.width * ZOOM}
             height={bitmap.height * ZOOM}
             tabIndex={0}
-            aria-label={`Picture, ${bitmap.width} by ${bitmap.height} pixels`}
+            aria-label={t('Picture, {width} by {height} pixels', {
+              width: bitmap.width,
+              height: bitmap.height,
+            })}
             onPointerDown={down}
             onPointerMove={move}
             onPointerUp={up}
@@ -326,7 +330,7 @@ export function PictureEditor({ onClose }: { onClose(): void }) {
         </div>
         <div className="mat-props">
           <label className="robot-field">
-            Name
+            {t('Name')}
             <input
               className="text-input"
               value={name}
@@ -335,11 +339,11 @@ export function PictureEditor({ onClose }: { onClose(): void }) {
             />
           </label>
           <label className="robot-field">
-            Size {size('width', 100)} × {size('height', 64)}
+            {t('Size')} {size('width', 100)} × {size('height', 64)}
           </label>
           {tool === 'text' && (
             <label className="robot-field">
-              Text
+              {t('Text')}
               <input
                 className="text-input"
                 value={label}
@@ -354,25 +358,25 @@ export function PictureEditor({ onClose }: { onClose(): void }) {
               style={{ minWidth: 0 }}
               onClick={() => change(pic.invert(bitmap))}
             >
-              Invert
+              {t('Invert')}
             </button>
             <button
               type="button"
               className="btn"
               style={{ minWidth: 0 }}
-              title="Flip left to right"
+              title={t('Flip left to right')}
               onClick={() => change(pic.flip(bitmap, 'horizontal'))}
             >
-              <img src={iconUrl('shape_flip_horizontal')} alt="Flip left to right" />
+              <img src={iconUrl('shape_flip_horizontal')} alt={t('Flip left to right')} />
             </button>
             <button
               type="button"
               className="btn"
               style={{ minWidth: 0 }}
-              title="Flip upside down"
+              title={t('Flip upside down')}
               onClick={() => change(pic.flip(bitmap, 'vertical'))}
             >
-              <img src={iconUrl('shape_flip_vertical')} alt="Flip upside down" />
+              <img src={iconUrl('shape_flip_vertical')} alt={t('Flip upside down')} />
             </button>
             <button
               type="button"
@@ -380,16 +384,19 @@ export function PictureEditor({ onClose }: { onClose(): void }) {
               style={{ minWidth: 0 }}
               onClick={() => change(pic.blank(bitmap.width, bitmap.height))}
             >
-              Clear
+              {t('Clear')}
             </button>
           </div>
           <label className="robot-field">
             <input type="checkbox" checked={grid} onChange={(e) => setGrid(e.target.checked)} />
-            Show grid
+            {t('Show grid')}
           </label>
           <p className="sim-muted">
-            {fileName} · {bytes().length} bytes. Open a photo or drawing to turn it into black and
-            white, or an .ric file from the brick.
+            {fileName} ·{' '}
+            {t(
+              '{bytes} bytes. Open a photo or drawing to turn it into black and white, or an .ric file from the brick.',
+              { bytes: bytes().length },
+            )}
           </p>
           {message && (
             <p className={`notice ${message.error ? 'error' : ''}`} role="status">

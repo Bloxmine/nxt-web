@@ -6,13 +6,14 @@ import { Dialog } from '../components/Dialog';
 import { iconUrl } from '../lib/icons';
 import { rememberMedia } from '../lib/media';
 import { brickFileName, decodeAudio, pickFile, saveFile } from './convert';
+import { t, mark } from '../lib/i18n';
 
 /** Longest recording, in seconds: an 8 kHz sound takes 8 KB of the brick's memory a second. */
 const MAX_SECONDS = 5;
 const RATES = [
-  [8000, '8 kHz (best on the brick)'],
-  [11025, '11 kHz'],
-  [16000, '16 kHz (biggest)'],
+  [8000, mark('8 kHz (best on the brick)')],
+  [11025, mark('11 kHz')],
+  [16000, mark('16 kHz (biggest)')],
 ] as const;
 
 type Recording = { samples: Float32Array; rate: number };
@@ -88,7 +89,10 @@ export function SoundRecorder({ onClose }: { onClose(): void }) {
       setEnd(loaded.samples.length / loaded.rate);
       setName(file.name.replace(/\.[^.]*$/, '').slice(0, 15));
     } catch {
-      setMessage({ error: true, text: `${file.name} could not be read as a sound.` });
+      setMessage({
+        error: true,
+        text: t('{name} could not be read as a sound.', { name: file.name }),
+      });
     } finally {
       setState('idle');
     }
@@ -102,7 +106,7 @@ export function SoundRecorder({ onClose }: { onClose(): void }) {
     } catch {
       setMessage({
         error: true,
-        text: 'The microphone is not available or permission was denied.',
+        text: t('The microphone is not available or permission was denied.'),
       });
       return;
     }
@@ -143,7 +147,7 @@ export function SoundRecorder({ onClose }: { onClose(): void }) {
           setStart(0);
           setEnd(rec.samples.length / rec.rate);
         })
-        .catch(() => setMessage({ error: true, text: 'The recording could not be decoded.' }))
+        .catch(() => setMessage({ error: true, text: t('The recording could not be decoded.') }))
         .finally(() => setState('idle'));
     };
     media.start();
@@ -181,7 +185,10 @@ export function SoundRecorder({ onClose }: { onClose(): void }) {
     try {
       await brick.client.uploadFile(fileName, bytes);
       void rememberMedia(fileName, bytes);
-      setMessage({ error: false, text: `${fileName} is on the brick. Pick it in a Sound block.` });
+      setMessage({
+        error: false,
+        text: t('{fileName} is on the brick. Pick it in a Sound block.', { fileName: fileName }),
+      });
     } catch (e) {
       setMessage({ error: true, text: friendlyError(e) ?? String(e) });
     } finally {
@@ -197,14 +204,14 @@ export function SoundRecorder({ onClose }: { onClose(): void }) {
       max={duration}
       step={0.01}
       value={value}
-      aria-label={label}
+      aria-label={t(label)}
       onChange={(e) => set(Number(e.target.value))}
     />
   );
 
   return (
     <Dialog
-      title="Sound recorder"
+      title={t('Sound recorder')}
       icon="microphone"
       width={520}
       onClose={() => {
@@ -223,19 +230,19 @@ export function SoundRecorder({ onClose }: { onClose(): void }) {
               void rememberMedia(fileName, bytes);
             }}
           >
-            Save .rso…
+            {t('Save .rso…')}
           </button>
           <button
             type="button"
             className="btn primary"
             disabled={!bytes || !brick.client || state !== 'idle'}
-            title={brick.client ? undefined : 'Connect a brick first'}
+            title={brick.client ? undefined : t('Connect a brick first')}
             onClick={() => void upload()}
           >
-            <img src={iconUrl('page_white_put')} alt="" /> Send to brick
+            <img src={iconUrl('page_white_put')} alt="" /> {t('Send to brick')}
           </button>
           <button type="button" className="btn" onClick={onClose}>
-            Close
+            {t('Close')}
           </button>
         </>
       }
@@ -246,9 +253,9 @@ export function SoundRecorder({ onClose }: { onClose(): void }) {
             type="button"
             className="btn"
             onClick={() => recorder.current?.stop()}
-            aria-label="Stop recording"
+            aria-label={t('Stop recording')}
           >
-            <img src={iconUrl('control_stop')} alt="" /> Stop
+            <img src={iconUrl('control_stop')} alt="" /> {t('Stop')}
           </button>
         ) : (
           <button
@@ -257,17 +264,17 @@ export function SoundRecorder({ onClose }: { onClose(): void }) {
             disabled={state !== 'idle'}
             onClick={() => void record()}
           >
-            <img src={iconUrl('microphone')} alt="" /> {recording ? 'Record again' : 'Record'}
+            <img src={iconUrl('microphone')} alt="" /> {recording ? t('Record again') : t('Record')}
           </button>
         )}
         <button
           type="button"
           className="btn"
           disabled={state !== 'idle'}
-          title="Use a sound file instead (WAV, MP3, OGG or .rso)"
+          title={t('Use a sound file instead (WAV, MP3, OGG or .rso)')}
           onClick={() => void pickFile('audio/*,.rso').then((f) => f && load(f))}
         >
-          Open…
+          {t('Open…')}
         </button>
         <div className="recorder-meter" aria-hidden="true">
           <div style={{ width: `${Math.min(100, level * 140)}%` }} />
@@ -277,43 +284,47 @@ export function SoundRecorder({ onClose }: { onClose(): void }) {
             ? `${elapsed.toFixed(1)} / ${MAX_SECONDS} s`
             : recording
               ? `${(end - start).toFixed(2)} s`
-              : `up to ${MAX_SECONDS} s`}
+              : t('up to {MAX_SECONDS} s', { MAX_SECONDS: MAX_SECONDS })}
         </span>
       </div>
       {recording && (
         <>
           <canvas ref={wave} className="recorder-wave" width={480} height={80} />
           <div className="recorder-trim">
-            <label>Start {trim(start, (v) => setStart(Math.min(v, end - 0.05)), 'Start')}</label>
-            <label>End {trim(end, (v) => setEnd(Math.max(v, start + 0.05)), 'End')}</label>
+            <label>
+              {t('Start')} {trim(start, (v) => setStart(Math.min(v, end - 0.05)), 'Start')}
+            </label>
+            <label>
+              {t('End')} {trim(end, (v) => setEnd(Math.max(v, start + 0.05)), 'End')}
+            </label>
           </div>
           <div className="log-setup">
             <button type="button" className="btn" onClick={play}>
-              <img src={iconUrl('sound')} alt="" /> Listen
+              <img src={iconUrl('sound')} alt="" /> {t('Listen')}
             </button>
             <select
               value={rate}
-              aria-label="Sample rate"
+              aria-label={t('Sample rate')}
               onChange={(e) => setRate(Number(e.target.value))}
             >
               {RATES.map(([r, label]) => (
                 <option key={r} value={r}>
-                  {label}
+                  {t(label)}
                 </option>
               ))}
             </select>
             <label>
-              Name{' '}
+              {t('Name')}{' '}
               <input
                 className="text-input"
                 value={name}
                 maxLength={15}
-                aria-label="File name"
+                aria-label={t('File name')}
                 onChange={(e) => setName(e.target.value)}
               />
             </label>
             <span className="sim-muted">
-              {fileName} · {((bytes?.length ?? 0) / 1024).toFixed(1)} KB
+              {fileName} · {((bytes?.length ?? 0) / 1024).toFixed(1)} {t('KB')}
             </span>
           </div>
         </>
@@ -324,8 +335,9 @@ export function SoundRecorder({ onClose }: { onClose(): void }) {
         </p>
       )}
       <p className="sim-muted">
-        Quiet recordings are made louder and stored as 8-bit samples, the only kind the brick plays.
-        Keep sounds short: the brick has little memory.
+        {t(
+          'Quiet recordings are made louder and stored as 8-bit samples, the only kind the brick plays. Keep sounds short: the brick has little memory.',
+        )}
       </p>
     </Dialog>
   );

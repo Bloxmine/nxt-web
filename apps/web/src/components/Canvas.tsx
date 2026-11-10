@@ -16,6 +16,7 @@ import { iconUrl } from '../lib/icons';
 import { Sequence, sequenceBeam } from './SequenceView';
 import { Comments, useMarquee, WorkMap } from './CanvasExtras';
 import { WireLayer } from './WireLayer';
+import { t } from '../lib/i18n';
 
 const NODE_HALF = 11;
 
@@ -142,7 +143,7 @@ export function Canvas({
   const tabName = (tab: string) =>
     tab === 'main'
       ? `${state.program.name}${state.dirty ? '*' : ''}`
-      : (state.program.myBlocks.find((m) => m.id === tab)?.name ?? 'My Block');
+      : (state.program.myBlocks.find((m) => m.id === tab)?.name ?? t('My Block'));
 
   const lanes: SeqRef[] =
     root === 'main'
@@ -168,7 +169,7 @@ export function Canvas({
               onClick={() => dispatch({ type: 'openTab', tab })}
               onKeyDown={(e) => e.key === 'Enter' && dispatch({ type: 'openTab', tab })}
               onDoubleClick={() => tab === 'main' && onRenameProgram()}
-              title={tab === 'main' ? 'Double-click to rename' : 'My Block'}
+              title={tab === 'main' ? t('Double-click to rename') : t('My Block')}
             >
               <img src={iconUrl(tab === 'main' ? 'brick' : 'bricks')} alt="" />
               <span>{tabName(tab)}</span>
@@ -176,7 +177,7 @@ export function Canvas({
                 <button
                   type="button"
                   className="close"
-                  aria-label={`Close ${tabName(tab)}`}
+                  aria-label={t('Close {v1}', { v1: tabName(tab) })}
                   onClick={(e) => {
                     e.stopPropagation();
                     dispatch({ type: 'closeTab', tab });
@@ -243,7 +244,11 @@ export function Canvas({
                       <span
                         data-lane-node=""
                         className={`node ${i === 0 ? 'main' : ''}`}
-                        title={`${i === 0 ? 'Program start' : 'Parallel beam start'}. Drag downwards to add a parallel beam.`}
+                        title={
+                          i === 0
+                            ? t('Program start. Drag downwards to add a parallel beam.')
+                            : t('Parallel beam start. Drag downwards to add a parallel beam.')
+                        }
                         onPointerDown={(e) => {
                           if (root !== 'main') return;
                           e.preventDefault();
@@ -259,8 +264,8 @@ export function Canvas({
                         <button
                           type="button"
                           className="lane-remove"
-                          aria-label="Remove this parallel beam"
-                          title="Remove this parallel beam"
+                          aria-label={t('Remove this parallel beam')}
+                          title={t('Remove this parallel beam')}
                           onClick={(e) => {
                             e.stopPropagation();
                             dispatch({ type: 'edit', update: (p) => removeLane(p, i) });
@@ -278,13 +283,15 @@ export function Canvas({
                 <button
                   type="button"
                   className="lane-add"
-                  title="Add a parallel beam: its blocks run at the same time as the main beam. You can also drag a start node downwards."
+                  title={t(
+                    'Add a parallel beam: its blocks run at the same time as the main beam. You can also drag a start node downwards.',
+                  )}
                   onClick={(e) => {
                     e.stopPropagation();
                     dispatch({ type: 'edit', update: addLane });
                   }}
                 >
-                  <span className="node">+</span> Add parallel beam
+                  <span className="node">+</span> {t('Add parallel beam')}
                 </button>
               )}
             </div>

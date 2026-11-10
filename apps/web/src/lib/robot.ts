@@ -1,4 +1,5 @@
 import type { RobotGeometry } from '@nxt/sim';
+import { mark } from './i18n';
 
 /**
  * The robot's build (Tools → Robot setup): used by the distance and turn calculator and
@@ -59,10 +60,10 @@ export const CAR_ROBOT: RobotSetup = {
 };
 
 export const WHEEL_PRESETS: [string, number][] = [
-  ['NXT 1.0 wheel (56 mm)', 5.6],
-  ['NXT 2.0 wheel (43.2 mm)', 4.32],
-  ['Large balloon tyre (81.6 mm)', 8.16],
-  ['Small wheel (30 mm)', 3],
+  [mark('NXT 1.0 wheel (56 mm)'), 5.6],
+  [mark('NXT 2.0 wheel (43.2 mm)'), 4.32],
+  [mark('Large balloon tyre (81.6 mm)'), 8.16],
+  [mark('Small wheel (30 mm)'), 3],
 ];
 
 const KEY = 'nxt-web-studio:robot';

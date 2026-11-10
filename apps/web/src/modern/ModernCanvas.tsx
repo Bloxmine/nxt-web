@@ -6,6 +6,7 @@ import { fromBlockly, toBlockly, type BlocklyState } from './convert';
 
 import type * as BlocklyNS from 'blockly';
 import type * as SetupModule from './blocklySetup';
+import { t } from '../lib/i18n';
 
 type Setup = typeof SetupModule;
 
@@ -126,11 +127,13 @@ export function ModernCanvas({ overlay }: { overlay: ReactNode }) {
   return (
     <div className="canvas-frame modern">
       {error ? (
-        <p className="notice error">Blockly could not be loaded: {error}</p>
+        <p className="notice error">
+          {t('Blockly could not be loaded:')} {error}
+        </p>
       ) : (
-        <div ref={host} className="blockly-host" aria-label="Program in Blockly" />
+        <div ref={host} className="blockly-host" aria-label={t('Program in Blockly')} />
       )}
-      {!setup && !error && <p className="blockly-loading">Loading blocks…</p>}
+      {!setup && !error && <p className="blockly-loading">{t('Loading blocks…')}</p>}
       {overlay}
     </div>
   );

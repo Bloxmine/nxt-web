@@ -1,4 +1,5 @@
 import { useId, useState } from 'react';
+import { t } from '../lib/i18n';
 
 /** Categorical slots from the reference palette (light mode), in fixed order per port. */
 export const SERIES_COLORS = [
@@ -65,7 +66,7 @@ export function LineChart({ title, unit, color, points, height = 120 }: Props) {
       <svg
         viewBox={`0 0 ${width} ${height}`}
         role="img"
-        aria-label={`${title}: ${points.length} readings`}
+        aria-label={t('{title}: {length} readings', { title: title, length: points.length })}
         onPointerMove={(e) => {
           if (!points.length) return;
           const r = e.currentTarget.getBoundingClientRect();

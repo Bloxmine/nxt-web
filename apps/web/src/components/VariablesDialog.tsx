@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useEditor } from '../editor/EditorContext';
 import { iconUrl } from '../lib/icons';
 import { Dialog } from './Dialog';
+import { t } from '../lib/i18n';
 
 /** Add and delete number variables (Edit → Define Variables). */
 export function VariablesDialog({ onClose }: { onClose(): void }) {
@@ -28,13 +29,13 @@ export function VariablesDialog({ onClose }: { onClose(): void }) {
 
   return (
     <Dialog
-      title="Edit Variables"
+      title={t('Edit Variables')}
       icon="tag_red"
       width={380}
       onClose={onClose}
       footer={
         <button type="button" className="btn" onClick={onClose}>
-          Close
+          {t('Close')}
         </button>
       }
     >
@@ -42,8 +43,8 @@ export function VariablesDialog({ onClose }: { onClose(): void }) {
         <table>
           <thead>
             <tr>
-              <th>Name</th>
-              <th>Type</th>
+              <th>{t('Name')}</th>
+              <th>{t('Type')}</th>
               <th />
             </tr>
           </thead>
@@ -51,19 +52,24 @@ export function VariablesDialog({ onClose }: { onClose(): void }) {
             {state.program.variables.map((v) => (
               <tr key={v.name}>
                 <td>{v.name}</td>
-                <td>{v.type === 'logic' ? 'Logic' : v.type === 'text' ? 'Text' : 'Number'}</td>
+                <td>
+                  {v.type === 'logic' ? t('Logic') : v.type === 'text' ? t('Text') : t('Number')}
+                </td>
                 <td style={{ textAlign: 'right' }}>
                   <button
                     type="button"
                     className="btn"
                     style={{ minWidth: 0 }}
-                    aria-label={`Delete ${v.name}`}
+                    aria-label={t('Delete {name}', { name: v.name })}
                     onClick={() => {
                       const used = usage(v.name, state.program);
                       if (
                         used &&
                         !window.confirm(
-                          `"${v.name}" is used by ${used} block(s). Delete it anyway?`,
+                          t('"{name}" is used by {used} block(s). Delete it anyway?', {
+                            name: v.name,
+                            used: used,
+                          }),
                         )
                       )
                         return;
@@ -101,24 +107,24 @@ export function VariablesDialog({ onClose }: { onClose(): void }) {
       >
         <input
           className="text-input"
-          aria-label="New variable name"
-          placeholder="New variable name"
+          aria-label={t('New variable name')}
+          placeholder={t('New variable name')}
           value={name}
           maxLength={20}
           onChange={(e) => setName(e.target.value)}
         />
         <select
-          aria-label="New variable type"
+          aria-label={t('New variable type')}
           value={newType}
           onChange={(e) => setNewType(e.target.value as 'number' | 'logic' | 'text')}
         >
-          <option value="number">Number</option>
-          <option value="logic">Logic</option>
-          <option value="text">Text</option>
+          <option value="number">{t('Number')}</option>
+          <option value="logic">{t('Logic')}</option>
+          <option value="text">{t('Text')}</option>
         </select>
         <button type="submit" className="btn" disabled={invalid}>
           <img src={iconUrl('tag_red')} alt="" />
-          Create
+          {t('Create')}
         </button>
       </form>
     </Dialog>

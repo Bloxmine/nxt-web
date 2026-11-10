@@ -4,6 +4,7 @@
  * right Shift, Ctrl, Alt and Meta count as the same key.
  */
 import type { Binding } from './profile';
+import { t } from '../lib/i18n';
 
 const MERGED: Record<string, string> = {
   ShiftLeft: 'Shift',
@@ -55,14 +56,14 @@ const LABELS: Record<string, string> = {
 
 /** A readable name for an input: "W", "↑", "Ctrl", "Pad button 1", "Pad stick 0 →". */
 export function inputLabel(input: string): string {
-  if (input.startsWith('pad:b')) return `Pad button ${Number(input.slice(5)) + 1}`;
+  if (input.startsWith('pad:b')) return t('Pad button {n}', { n: Number(input.slice(5)) + 1 });
   const axis = /^pad:a(\d+)([+-])$/.exec(input);
   if (axis) {
     const n = Number(axis[1]);
     const positive = axis[2] === '+';
     // Standard mapping: even axes are left/right, odd axes up/down.
     const arrow = n % 2 === 0 ? (positive ? '→' : '←') : positive ? '↓' : '↑';
-    return `Pad stick ${Math.floor(n / 2) + 1} ${arrow}`;
+    return t('Pad stick {n} {arrow}', { n: Math.floor(n / 2) + 1, arrow });
   }
   if (LABELS[input]) return LABELS[input];
   if (/^Key[A-Z]$/.test(input)) return input.slice(3);

@@ -1,4 +1,5 @@
 import { SensorMode, SensorType, type InputPort, type NxtClient } from '@nxt/protocol';
+import { mark } from '../lib/i18n';
 
 /** Sensors the live tools (data logging, calibration) can read from a real brick. */
 export type LiveSensor =
@@ -15,41 +16,41 @@ export const LIVE_SENSORS: Record<
   LiveSensor,
   { label: string; unit: string; type: number; mode: number }
 > = {
-  touch: { label: 'Touch', unit: '', type: SensorType.Switch, mode: SensorMode.Boolean },
+  touch: { label: mark('Touch'), unit: '', type: SensorType.Switch, mode: SensorMode.Boolean },
   lightActive: {
-    label: 'Light (lamp on)',
+    label: mark('Light (lamp on)'),
     unit: '%',
     type: SensorType.LightActive,
     mode: SensorMode.PercentFullScale,
   },
   lightAmbient: {
-    label: 'Light (ambient)',
+    label: mark('Light (ambient)'),
     unit: '%',
     type: SensorType.LightInactive,
     mode: SensorMode.PercentFullScale,
   },
   soundDb: {
-    label: 'Sound dB',
+    label: mark('Sound dB'),
     unit: '%',
     type: SensorType.SoundDb,
     mode: SensorMode.PercentFullScale,
   },
   soundDba: {
-    label: 'Sound dBA',
+    label: mark('Sound dBA'),
     unit: '%',
     type: SensorType.SoundDba,
     mode: SensorMode.PercentFullScale,
   },
   ultrasonic: {
-    label: 'Ultrasonic',
+    label: mark('Ultrasonic'),
     unit: 'cm',
     type: SensorType.LowSpeed9V,
     mode: SensorMode.Raw,
   },
   // NXT 2.0 color sensor types (firmware 1.28+, see docs/spec/rxe.md "Beyond v1.0").
-  colorFull: { label: 'Color (1–6)', unit: '', type: 0x0d, mode: SensorMode.Raw },
+  colorFull: { label: mark('Color (1–6)'), unit: '', type: 0x0d, mode: SensorMode.Raw },
   colorRed: {
-    label: 'Color sensor, red light',
+    label: mark('Color sensor, red light'),
     unit: '%',
     type: 0x0e,
     mode: SensorMode.PercentFullScale,

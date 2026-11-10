@@ -1000,6 +1000,9 @@ select {
   justify-content: center;
   gap: 4px;
   width: 78px;
+  /* Long names (German "Ultraschallsensor") break instead of spilling out. */
+  hyphens: auto;
+  overflow-wrap: anywhere;
   flex-shrink: 0;
   border-right: 1px solid #afb2b6;
   background: linear-gradient(90deg, #e3e6ea, #cccfd3);
